@@ -1,0 +1,131 @@
+/* Volta design tokens. Single source of truth for the homepage sections.
+   Colours are starting values sampled from the references; change them here once photography is final. */
+:root {
+  /* colour roles */
+  --color-ink: #0d1117;
+  --color-ink-muted: #8a8f98;
+  --color-accent: #a98a2f;
+  --color-surface-page: #ffffff;
+  --color-surface-category: #f6ede3;
+  --color-surface-product: #f5f6fa;
+  --color-on-media: #ffffff;
+  --color-hairline-on-media: rgba(255, 255, 255, 0.28);
+  --color-hairline: rgba(13, 17, 23, 0.16);
+  --color-track: #f0f1f4;
+  --color-border-control: #d9dce3;
+  --color-focus-on-media: #ffffff;
+  --hero-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 50%);
+  --header-scrim: linear-gradient(to bottom, rgba(0, 0, 0, 0.32), rgba(0, 0, 0, 0));
+
+  /* font families (swap here) */
+  --font-display-light: 'Cormorant Garamond', Georgia, serif;
+  --font-display-product: 'Playfair Display', Georgia, serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+
+  /* type scale */
+  --fs-hero-title: clamp(2.25rem, 3.4vw, 3.5rem);
+  --fs-hero-index: 0.8125rem;
+  --fs-hero-cta: 1rem;
+  --fs-eyebrow: 0.75rem;
+  --fs-category-heading: clamp(1.75rem, 3vw, 2.75rem);
+  --fs-category-label: clamp(1rem, 1.3vw, 1.25rem);
+  --fs-bs-title: clamp(1.5rem, 2.2vw, 1.875rem);
+  --fs-product-name: 0.8125rem;
+  --fs-price: 0.8125rem;
+  --fs-price-compare: 0.75rem;
+  --fs-small: 0.75rem;
+  --fs-link: 0.8125rem;
+
+  /* spacing + layout */
+  --gutter: 20px;
+  --section-pad-y: 32px;
+  --gap-category: 12px;
+  --product-gap: 12px;
+  --cards-visible: 2.2;
+  --category-visible: 2.3;
+  --radius-category-card: 10px;
+  --radius-product-card: 16px;
+  --radius-product-control: 6px; /* New label + Add to Bag inside the rounded card */
+  --announce-h: 34px;
+
+  /* collection showcase (namespaced, does not touch global tokens) */
+  --showcase-bg: #f8f6f2;
+  --showcase-surface: #efece6;
+  --showcase-ink: #222222;
+  --showcase-ink-muted: #6f6b65;
+  --showcase-border-muted: #d9d5ce;
+  --showcase-track: #e3dfd8;
+  --showcase-overlay-button: rgba(248, 246, 242, 0.9);
+  --font-showcase: var(--font-display-light); /* swap here to change the whole section's typeface */
+  --showcase-radius: 4px;
+  --showcase-gap: 16px;
+  --showcase-switcher-gap: 12px;
+  --showcase-visible: 2.2;
+  --showcase-full: 2;
+  --showcase-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* featured products grid */
+  --featured-fade-color: var(--color-surface-page); /* must equal the section background */
+  --featured-image-radius: 12px;
+  --featured-gap: 12px;
+  --featured-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --featured-expand-duration: 600ms;
+
+  /* header (matches the approved header reference) */
+  --header-surface: var(--color-surface-page);
+  --header-control-surface: #eee9d9;
+  --header-badge: #d64545;
+  --header-line: rgba(13, 17, 23, 0.14);
+
+  /* trust bar */
+  --trust-surface: #eee9d9;
+  --trust-radius: 10px;
+
+  /* silver god idols section */
+  --idols-bg: #f6f4ef;
+  --idols-surface: #eae6df;
+  --idols-ink: #1f1f1d;
+  --idols-ink-hover: #3a3a37;
+  --idols-ink-muted: #7d776c;
+  --idols-price: #857b6c;
+  --idols-hairline: #d8d4cc;
+  --idols-on-ink: #ffffff;
+  --idols-alcove-shade: rgba(70, 58, 40, 0.16);
+  --idols-contact-shadow: rgba(70, 58, 40, 0.18);
+  --idols-toggle-bg: rgba(246, 244, 239, 0.85);
+  --idols-cta-radius: 3px;
+  --idols-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-idols-display: var(--font-display-light); /* narrower editorial serif; swap to --font-display-product for Playfair */
+  --font-idols-sans: var(--font-sans);
+
+  /* mobile dock */
+  --dock-shadow: 0 8px 24px rgba(13, 17, 23, 0.14);
+  --dock-backdrop: rgba(13, 17, 23, 0.45);
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-ui: 200ms;
+  --dur-zoom: 600ms;
+  --dur-hero-zoom: 1200ms;
+  --dur-hero-fade: 1200ms;
+}
+@media (min-width: 640px) {
+  :root { --featured-gap: 14px; }
+}
+@media (min-width: 1024px) {
+  :root { --featured-gap: 16px; }
+}
+@media (min-width: 768px) {
+  :root { --showcase-visible: 3.7; --showcase-full: 3; }
+  :root { --gutter: 32px; --product-gap: 14px; --cards-visible: 3.2; --category-visible: 3.3; --announce-h: 38px; }
+}
+@media (min-width: 1024px) {
+  :root { --showcase-visible: 4.7; --showcase-full: 4; }
+  :root {
+    --gutter: clamp(40px, 4vw, 64px);
+    --section-pad-y: 44px;
+    --gap-category: 20px;
+    --product-gap: 16px;
+    --cards-visible: 4.3;
+      }
+}

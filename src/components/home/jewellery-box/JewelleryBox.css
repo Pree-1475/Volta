@@ -1,0 +1,19 @@
+.jbox { --open: 0; background: var(--color-surface-page); padding: var(--section-pad-y) var(--gutter); font-family: var(--font-sans); }
+.jbox__box { position: relative; max-width: 880px; margin-inline: auto; padding: 14px; background: var(--color-ink); border-radius: 18px; }
+.jbox__interior { display: flex; flex-direction: column; align-items: center; min-height: 300px; padding: 44px 24px; text-align: center; justify-content: center; background: var(--color-surface-category); border-radius: 10px; color: var(--color-ink); opacity: calc(0.2 + var(--open) * 0.8); }
+.jbox__eyebrow { margin: 0; font-size: 0.75rem; letter-spacing: 0.22em; color: var(--color-ink-muted); }
+.jbox__title { margin: 12px 0 0; max-width: 18ch; font: 400 clamp(1.75rem, 3vw, 2.5rem) / 1.1 var(--font-display-light); }
+.jbox__text { margin: 12px 0 0; max-width: 44ch; font-size: 0.9375rem; line-height: 1.5; color: var(--color-ink-muted); }
+.jbox__form { display: flex; gap: 8px; width: min(100%, 420px); margin-top: 24px; }
+.jbox__form input { flex: 1; min-width: 0; padding: 13px 16px; border: 1px solid var(--color-hairline); border-radius: 3px; background: var(--color-surface-page); font: 400 0.875rem var(--font-sans); color: var(--color-ink); }
+.jbox__form input:focus-visible, .jbox__btn:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.jbox__btn { padding: 13px 20px; border: 0; border-radius: 3px; background: var(--color-ink); color: var(--color-on-media); font: 500 0.75rem var(--font-sans); letter-spacing: 0.1em; cursor: pointer; }
+.jbox__btn:hover { background: var(--color-accent); }
+.jbox__thanks { margin: 24px 0 0; font-size: 0.9375rem; }
+
+/* the lid hinges on its top edge and swings up as --open goes 0 -> 1 */
+.jbox__lid { position: absolute; inset: 14px; z-index: 2; display: grid; place-items: center; background: var(--color-ink); border-radius: 10px; transform-origin: 50% 0; transform: perspective(1400px) rotateX(calc(var(--open) * -100deg)); backface-visibility: hidden; opacity: clamp(0, calc((1 - var(--open)) * 5), 1); pointer-events: none; will-change: transform; }
+.jbox__lid::before { content: ''; position: absolute; inset: 12px; border: 1px solid var(--color-accent); border-radius: 6px; opacity: 0.6; }
+.jbox__mark { font: 400 clamp(1.5rem, 3vw, 2.25rem) / 1 var(--font-display-light); letter-spacing: 0.5em; padding-left: 0.5em; color: var(--color-accent); }
+@media (max-width: 520px) { .jbox__form { flex-direction: column; } }
+@media (prefers-reduced-motion: reduce) { .jbox__lid { display: none; } .jbox__interior { opacity: 1; } }

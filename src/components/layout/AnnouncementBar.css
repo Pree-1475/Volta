@@ -1,0 +1,24 @@
+.announce {
+  position: relative; z-index: 30; display: flex; align-items: center; justify-content: center; gap: 14px; height: var(--announce-h);
+  overflow: hidden; background: var(--color-ink); color: var(--color-on-media); font-family: var(--font-sans);
+  font-size: var(--fs-small); letter-spacing: 0.16em; text-transform: uppercase;
+}
+.announce__gem { flex: none; color: var(--color-accent); }
+.announce__stage { position: relative; height: 1.4em; min-width: min(60vw, 320px); text-align: center; overflow: hidden; }
+.announce__msg { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; white-space: nowrap; opacity: 0; transform: translateY(100%); }
+.announce__msg.is-active { opacity: 1; transform: none; transition: transform 600ms var(--ease-out), opacity 600ms var(--ease-out); }
+.announce__msg.is-leaving { opacity: 0; transform: translateY(-100%); transition: transform 600ms var(--ease-out), opacity 400ms var(--ease-out); }
+.announce a { color: inherit; text-decoration: underline transparent; text-underline-offset: 4px; transition: text-decoration-color var(--dur-ui) var(--ease-out); }
+.announce a:hover, .announce a:focus-visible { text-decoration-color: currentColor; }
+.announce a:focus-visible { outline: 1px solid var(--color-on-media); outline-offset: 4px; }
+/* slow gold shimmer sweeping across the bar */
+.announce::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 35%, rgba(169, 138, 47, 0.28) 50%, transparent 65%);
+  animation: announce-sheen 7s ease-in-out infinite;
+}
+@keyframes announce-sheen { 0%, 55% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .announce::after { animation: none; display: none; }
+  .announce__msg.is-active, .announce__msg.is-leaving { transition: none; }
+}

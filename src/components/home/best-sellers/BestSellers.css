@@ -1,0 +1,6 @@
+.bs { background: var(--color-surface-page); color: var(--color-ink); padding-block: var(--section-pad-y); font-family: var(--font-sans); overflow-x: clip; }
+.bs__inner { padding-inline: var(--gutter); }
+.section-header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.section-header__title { margin: 0; font: 400 var(--fs-bs-title) / 1.2 var(--font-display-product); }
+.section-header__link { color: var(--color-ink); font-size: var(--fs-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; white-space: nowrap; }
+.section-header__link:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 4px; }

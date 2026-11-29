@@ -1,0 +1,92 @@
+/* Collection showcase. Flat: no shadows, no gradients. Tokens only (see --showcase-* in styles/tokens.css). */
+.showcase {
+  background: var(--showcase-bg); color: var(--showcase-ink); font-family: var(--font-showcase); font-weight: 400;
+  padding: 32px var(--gutter) 40px clamp(24px, 3vw, 48px); overflow-x: clip;
+}
+.showcase__inner { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 20px; align-items: start; }
+.showcase button { font-family: inherit; }
+
+/* ---------- switcher ---------- */
+.switcher { display: flex; gap: var(--showcase-switcher-gap); }
+.sw-card {
+  --b: 1px; display: block; width: 160px; padding: calc(8px - (var(--b) - 1px) / 2); background: transparent; color: inherit; cursor: pointer;
+  border: var(--b) solid var(--showcase-border-muted); border-radius: var(--showcase-radius); text-align: center;
+  transition: border-color 200ms var(--showcase-ease);
+}
+.sw-card:hover:not(.is-selected) { border-color: var(--showcase-ink-muted); }
+.sw-card.is-selected { --b: 1.5px; border-color: var(--showcase-ink); }
+.sw-card:focus-visible, .stab:focus-visible, .sbar__link:focus-visible, .srow__scroller:focus-visible, .srow__arrow:focus-visible, .scard .pcard__link:focus-visible { outline: 2px solid var(--showcase-ink); outline-offset: 2px; }
+.sw-card__img { display: block; width: 100%; aspect-ratio: 1 / 1.05; object-fit: cover; border-radius: var(--showcase-radius); }
+.sw-card__label { display: block; padding: 8px 0; font-size: 1.125rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ---------- heading + control bar ---------- */
+.showcase__right { min-width: 0; }
+.showcase__fade { transition: opacity 150ms var(--showcase-ease); }
+.showcase__fade.is-fading { opacity: 0; }
+.showcase__heading { margin: 0 0 20px; text-align: left; text-transform: uppercase; font-weight: 400; font-size: clamp(1.75rem, 6vw, 2rem); letter-spacing: 0.05em; line-height: 1.1; }
+.sbar { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+.stabs { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-bottom: 1px solid var(--showcase-border-muted); }
+.stabs::-webkit-scrollbar { display: none; }
+.stabs__inner { position: relative; display: flex; gap: 28px; width: max-content; }
+.stab { padding: 12px 0; background: none; border: 0; color: inherit; cursor: pointer; text-transform: uppercase; font-size: clamp(1rem, 1.5vw, 1.3125rem); font-weight: 500; letter-spacing: 0.06em; white-space: nowrap; }
+.stabs__line { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--showcase-ink); transform: translateX(0); transition: transform 250ms var(--showcase-ease), width 250ms var(--showcase-ease); will-change: transform, width; }
+.sbar__link { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; color: inherit; text-decoration: underline transparent; text-decoration-thickness: 1px; text-underline-offset: 4px; text-transform: uppercase; font-size: 1rem; font-weight: 500; letter-spacing: 0.08em; white-space: nowrap; transition: text-decoration-color 200ms var(--showcase-ease); }
+.sbar__link:hover, .sbar__link:focus-visible { text-decoration-color: currentColor; }
+
+/* ---------- product row ---------- */
+.srow { margin-top: 20px; margin-right: calc(-1 * var(--gutter)); container-type: inline-size; }
+.srow__inner {
+  --card-w: calc((100cqw - var(--showcase-full) * var(--showcase-gap)) / var(--showcase-visible)); /* N full cards + 0.7 of the next, cropped at the viewport edge */
+  position: relative;
+}
+.srow__scroller { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; }
+.srow__scroller::-webkit-scrollbar { display: none; }
+.srow__track { display: flex; gap: var(--showcase-gap); margin: 0; padding: 0; list-style: none; }
+.srow__empty { display: grid; place-items: center; margin: 0; height: calc(var(--card-w) * 6 / 5 + 56px); color: var(--showcase-ink-muted); font-size: 1.125rem; }
+
+/* card look comes from the shared .pcard styles (ui.css), identical to Best Sellers */
+.scard { flex: 0 0 var(--card-w); }
+.scard__model { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; user-select: none; transition: opacity 380ms var(--showcase-ease); }
+.scard .pcard__img { transition: opacity 380ms var(--showcase-ease); }
+@media (hover: hover) {
+  .scard:hover .scard__model, .scard:focus-within .scard__model { opacity: 1; }
+  .scard:hover .pcard__img, .scard:focus-within .pcard__img { opacity: 0; }
+}
+.scard .wishlist-btn { color: var(--showcase-ink); } /* above the on-model image */
+
+.srow__arrow {
+  position: absolute; top: calc(var(--card-w) * 3 / 5); z-index: 3; display: none; place-items: center; width: 48px; height: 48px; padding: 0; transform: translateY(-50%);
+  border: 0; border-radius: 50%; background: var(--showcase-overlay-button); color: var(--showcase-ink); cursor: pointer;
+  transition: opacity 250ms var(--showcase-ease);
+}
+.srow__arrow--next { right: 16px; }
+.srow__arrow--prev { left: 16px; }
+.srow__arrow.is-hidden { opacity: 0; pointer-events: none; }
+@media (hover: hover) and (min-width: 768px) { .srow__arrow { display: grid; } }
+
+.sprogress { position: relative; width: 100%; height: 4px; margin-top: 16px; background: var(--showcase-track); border-radius: 999px; overflow: hidden; }
+.sprogress__fill { position: absolute; inset: 0; background: var(--showcase-ink); border-radius: 999px; transform-origin: left center; will-change: transform; }
+
+/* ---------- tablet ---------- */
+@media (min-width: 768px) {
+  .showcase__heading { text-align: center; font-size: clamp(1.75rem, 3.6vw, 2.5rem); }
+  .sbar { flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 24px; border-bottom: 1px solid var(--showcase-border-muted); }
+  .stabs { flex: 0 1 auto; border-bottom: 0; margin-bottom: -1px; } /* underline overlaps the bar rule */
+  .stabs__inner { gap: 36px; }
+  .sbar__link { align-self: auto; padding-bottom: 12px; }
+  .sprogress { width: 75%; }
+}
+/* ---------- desktop ---------- */
+@media (min-width: 1024px) {
+  .showcase { padding-top: 32px; }
+  .showcase__inner { grid-template-columns: 16fr 84fr; column-gap: 49px; row-gap: 0; }
+  .showcase__left { position: relative; align-self: stretch; }
+  .showcase__left::after { content: ''; position: absolute; top: 0; bottom: 0; right: -25px; width: 1px; background: var(--showcase-border-muted); } /* divider, 24px each side */
+  .switcher { flex-direction: column; }
+  .sw-card { width: 100%; }
+  .showcase__heading { font-size: clamp(2rem, 3.6vw, 3.125rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showcase * { transition-duration: 0.01ms !important; }
+  .srow__scroller { scroll-behavior: auto; }
+}

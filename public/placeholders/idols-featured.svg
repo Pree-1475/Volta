@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="850" viewBox="0 0 1400 850"><defs>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f8f8c"/><stop offset=".22" stop-color="#e9e9e6"/><stop offset=".5" stop-color="#fbfbf9"/><stop offset=".78" stop-color="#bdbdb9"/><stop offset="1" stop-color="#8a8a87"/></linearGradient>
+<linearGradient id="metalV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f7f5"/><stop offset="1" stop-color="#a9a9a5"/></linearGradient>
+<radialGradient id="sh" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3c3428" stop-opacity=".38"/><stop offset="1" stop-color="#3c3428" stop-opacity="0"/></radialGradient></defs>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6F4EF"/><stop offset="1" stop-color="#ECE8DF"/></linearGradient><linearGradient id="top" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9d0c1"/><stop offset="1" stop-color="#cbc1b1"/></linearGradient><linearGradient id="front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4b9a9"/><stop offset="1" stop-color="#b3a897"/></linearGradient><linearGradient id="cast" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3c3428" stop-opacity=".22"/><stop offset="1" stop-color="#3c3428" stop-opacity="0"/></linearGradient></defs>
+<rect width="1400" height="850" fill="url(#bg)"/>
+<polygon points="1090,520 1400,560 1400,850 1090,850" fill="url(#cast)"/>
+<polygon points="290,520 1090,520 1180,470 380,470" fill="url(#top)"/>
+<rect x="290" y="520" width="800" height="330" fill="url(#front)"/>
+<ellipse cx="700" cy="505" rx="170" ry="16" fill="url(#sh)"/>
+<g transform="translate(421 196) scale(.62)"><path d="M360 490 L390 160 Q450 70 510 160 L540 490 Z" fill="url(#metal)"/><ellipse cx="450" cy="490" rx="150" ry="26" fill="url(#metalV)"/><circle cx="450" cy="110" r="48" fill="url(#metal)"/></g>
+<text x="700" y="825" text-anchor="middle" font-family="sans-serif" font-size="20" letter-spacing="3" fill="#6f695e" fill-opacity=".55">PLACEHOLDER · FEATURED IDOL ON PEDESTAL</text></svg>
