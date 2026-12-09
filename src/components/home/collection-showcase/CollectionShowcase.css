@@ -79,7 +79,7 @@
 /* ---------- desktop ---------- */
 @media (min-width: 1024px) {
   .showcase { padding-top: 32px; }
-  .showcase__inner { grid-template-columns: 16fr 84fr; column-gap: 49px; row-gap: 0; }
+  .showcase__inner--split { grid-template-columns: 16fr 84fr; column-gap: 49px; row-gap: 0; }
   .showcase__left { position: relative; align-self: stretch; }
   .showcase__left::after { content: ''; position: absolute; top: 0; bottom: 0; right: -25px; width: 1px; background: var(--showcase-border-muted); } /* divider, 24px each side */
   .switcher { flex-direction: column; }

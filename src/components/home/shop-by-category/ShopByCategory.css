@@ -23,7 +23,7 @@
 
 @media (min-width: 1024px) {
   .sbc__scroller { margin-right: 0; padding-right: 0; overflow: visible; }
-  .sbc__list { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .sbc__list { display: grid; grid-template-columns: repeat(4, minmax(0, 200px)); justify-content: center; }
   .cat-card-item { flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { .cat-card__media img { transition: none; } .cat-card:hover .cat-card__media img { transform: none; } }

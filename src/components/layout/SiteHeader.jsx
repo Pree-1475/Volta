@@ -7,13 +7,8 @@ import './SiteHeader.css'
 // Nav links are placeholders until those pages exist.
 const links = [
   { label: 'Home', href: '/', end: true },
-  { label: 'About Us', href: ROUTES.about },
   { label: 'Shop', href: ROUTES.collections },
-  { label: 'Men', href: ROUTES.collection('men') },
-  { label: 'Women', href: ROUTES.collection('women') },
   { label: 'Silver Idols', href: ROUTES.collection('silver-god-idols') },
-  { label: 'Our Latest Collection', href: ROUTES.collection('new-arrivals') },
-  { label: 'Blogs', href: ROUTES.blogs },
   { label: 'Contact Us', href: ROUTES.contact },
 ]
 

@@ -12,12 +12,12 @@ const FADE_MS = 150
 const noop = () => {} // stub: wire to a real wishlist store later
 
 /**
- * Men / Women collection switcher with filter tabs and a product carousel.
- * `activeId` / `filterId` update immediately; `shown` (what is rendered) commits after a short fade-out.
- * State is local but shaped so it can later be mirrored to the URL (?collection=women).
+ * Collection showcase with filter tabs and a product carousel.
+ * Renders a collection switcher only when multiple collections are provided.
  */
 export default function CollectionShowcase({ collections, defaultCollection = collections[0].id, onToggleWishlist = noop, onAddToBag = noop }) {
   const reduced = usePrefersReduced()
+  const hasSwitcher = collections.length > 1
   const [activeId, setActiveId] = useState(defaultCollection)
   const [filterId, setFilterId] = useState('all')
   const [shown, setShown] = useState({ c: defaultCollection, f: 'all' })
@@ -40,21 +40,23 @@ export default function CollectionShowcase({ collections, defaultCollection = co
 
   return (
     <section className="showcase" aria-labelledby="showcase-heading">
-      <div className="showcase__inner">
-        <div className="showcase__left">
-          <CollectionSwitcher collections={collections} activeId={activeId} onSelect={selectCollection} panelId={PANEL_ID} />
-        </div>
-        <div className="showcase__right" id={PANEL_ID} role="tabpanel" aria-labelledby={`showcase-tab-${activeId}`}>
+      <div className={`showcase__inner${hasSwitcher ? ' showcase__inner--split' : ''}`}>
+        {hasSwitcher && (
+          <div className="showcase__left">
+            <CollectionSwitcher collections={collections} activeId={activeId} onSelect={selectCollection} panelId={PANEL_ID} />
+          </div>
+        )}
+        <div className="showcase__right" id={PANEL_ID} role={hasSwitcher ? 'tabpanel' : undefined} aria-labelledby={hasSwitcher ? `showcase-tab-${activeId}` : undefined}>
           <div className={`showcase__fade${fade === 'all' ? ' is-fading' : ''}`}>
             <h2 id="showcase-heading" className="showcase__heading" aria-live="polite">{col.heading}</h2>
             <div className="sbar">
-              <FilterTabs filters={col.filters} activeId={tabsActive} onSelect={selectFilter} collectionKey={shown.c} label={`${col.label} categories`} />
+              <FilterTabs filters={col.filters} activeId={tabsActive} onSelect={selectFilter} collectionKey={shown.c} label="Jewelry categories" />
               <Link to={col.exploreHref} className="sbar__link">{col.exploreLabel}<ArrowLongIcon width={16} /></Link>
             </div>
           </div>
           <div className={`showcase__fade showcase__fade--row${fade ? ' is-fading' : ''}`}>
             <ShowcaseCarousel
-              products={items} label={`${col.label === 'MEN' ? "Men's" : "Women's"} products`} resetKey={`${shown.c}:${shown.f}`}
+              products={items} label="Collection products" resetKey={`${shown.c}:${shown.f}`}
               emptyMessage="No pieces in this category yet" onToggleWishlist={onToggleWishlist} onAddToBag={onAddToBag}
             />
           </div>

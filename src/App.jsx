@@ -10,6 +10,7 @@ import Preloader from './components/Preloader.jsx'
 import RouteCurtain from './components/RouteCurtain.jsx'
 import { SharedTransition } from './components/SharedTransition.jsx'
 import Home from './pages/Home.jsx'
+import Collections from './pages/Collections.jsx'
 import Product from './pages/Product.jsx'
 import { setLenis, getLenis } from './lenis.js'
 import { reducedNow } from './hooks.js'
@@ -81,6 +82,8 @@ export default function App() {
       <RouteCurtain />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/collections" element={<Collections />} />
+        <Route path="/collections/:slug" element={<Collections />} />
         <Route path="/product/:id" element={<Product />} />
         <Route path="*" element={<Home />} />
       </Routes>

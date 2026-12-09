@@ -1,3 +1,5 @@
+w
+
 /* Volta design tokens. Single source of truth for the homepage sections.
    Colours are starting values sampled from the references; change them here once photography is final. */
 :root {
@@ -42,10 +44,11 @@
   --gap-category: 12px;
   --product-gap: 12px;
   --cards-visible: 2.2;
-  --category-visible: 2.3;
+  --category-visible: 2.6;
   --radius-category-card: 10px;
   --radius-product-card: 16px;
-  --radius-product-control: 6px; /* New label + Add to Bag inside the rounded card */
+  --radius-product-control: 6px;
+  /* New label + Add to Bag inside the rounded card */
   --announce-h: 34px;
 
   /* collection showcase (namespaced, does not touch global tokens) */
@@ -56,16 +59,18 @@
   --showcase-border-muted: #d9d5ce;
   --showcase-track: #e3dfd8;
   --showcase-overlay-button: rgba(248, 246, 242, 0.9);
-  --font-showcase: var(--font-display-light); /* swap here to change the whole section's typeface */
+  --font-showcase: var(--font-display-light);
+  /* swap here to change the whole section's typeface */
   --showcase-radius: 4px;
   --showcase-gap: 16px;
   --showcase-switcher-gap: 12px;
-  --showcase-visible: 2.2;
+  --showcase-visible: 2.6;
   --showcase-full: 2;
   --showcase-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* featured products grid */
-  --featured-fade-color: var(--color-surface-page); /* must equal the section background */
+  --featured-fade-color: var(--color-surface-page);
+  /* must equal the section background */
   --featured-image-radius: 12px;
   --featured-gap: 12px;
   --featured-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -95,7 +100,8 @@
   --idols-toggle-bg: rgba(246, 244, 239, 0.85);
   --idols-cta-radius: 3px;
   --idols-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --font-idols-display: var(--font-display-light); /* narrower editorial serif; swap to --font-display-product for Playfair */
+  --font-idols-display: var(--font-display-light);
+  /* narrower editorial serif; swap to --font-display-product for Playfair */
   --font-idols-sans: var(--font-sans);
 
   /* mobile dock */
@@ -109,23 +115,45 @@
   --dur-hero-zoom: 1200ms;
   --dur-hero-fade: 1200ms;
 }
+
 @media (min-width: 640px) {
-  :root { --featured-gap: 14px; }
+  :root {
+    --featured-gap: 14px;
+  }
 }
+
 @media (min-width: 1024px) {
-  :root { --featured-gap: 16px; }
+  :root {
+    --featured-gap: 16px;
+  }
 }
+
 @media (min-width: 768px) {
-  :root { --showcase-visible: 3.7; --showcase-full: 3; }
-  :root { --gutter: 32px; --product-gap: 14px; --cards-visible: 3.2; --category-visible: 3.3; --announce-h: 38px; }
+  :root {
+    --showcase-visible: 4.3;
+    --showcase-full: 4;
+  }
+
+  :root {
+    --gutter: 32px;
+    --product-gap: 14px;
+    --cards-visible: 3.2;
+    --category-visible: 3.8;
+    --announce-h: 38px;
+  }
 }
+
 @media (min-width: 1024px) {
-  :root { --showcase-visible: 4.7; --showcase-full: 4; }
+  :root {
+    --showcase-visible: 5.7;
+    --showcase-full: 5;
+  }
+
   :root {
     --gutter: clamp(40px, 4vw, 64px);
     --section-pad-y: 44px;
     --gap-category: 20px;
     --product-gap: 16px;
     --cards-visible: 4.3;
-      }
+  }
 }

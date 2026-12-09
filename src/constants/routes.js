@@ -17,7 +17,5 @@ export const CATEGORY_SLUGS = {
   rings: 'rings',
   necklaces: 'necklaces',
   earrings: 'earrings',
-  men: 'men',
-  women: 'women',
   silverGodIdols: 'silver-god-idols',
 }
