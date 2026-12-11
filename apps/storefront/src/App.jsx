@@ -8,7 +8,6 @@ import Navbar from './components/Navbar.jsx'
 import Footer from './components/Footer.jsx'
 import Preloader from './components/Preloader.jsx'
 import RouteCurtain from './components/RouteCurtain.jsx'
-import { SharedTransition } from './components/SharedTransition.jsx'
 import { SiteProvider, useSite } from './api/SiteContext.jsx'
 import { Home } from './pages/Home.jsx'
 import Collections from './pages/Collections.jsx'
@@ -97,7 +96,6 @@ export default function App() {
   return (
     <SiteProvider>
       <MotionConfig reducedMotion="user">
-      <SharedTransition>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:text-ivory">Skip to content</a>
         <Preloader />
         <div className="grain" aria-hidden />
@@ -106,7 +104,6 @@ export default function App() {
         <RouteCurtain />
         <AppRoutes />
         <Footer />
-      </SharedTransition>
       </MotionConfig>
     </SiteProvider>
   )

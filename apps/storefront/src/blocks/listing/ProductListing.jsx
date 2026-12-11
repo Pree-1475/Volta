@@ -1,0 +1,107 @@
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import ProductCard from '../../components/ui/ProductCard.jsx'
+import { toCard } from '../../lib/toCard.js'
+import { useListing } from './ListingProvider.jsx'
+
+const SORTS = [
+  { value: 'featured', label: 'Sort: Featured' },
+  { value: 'price-asc', label: 'Price: Low to High' },
+  { value: 'price-desc', label: 'Price: High to Low' },
+]
+
+/** Filter sidebar, category pills, sort and the product grid, with editorial tiles slotted between products. */
+export default function ProductListing({ props }) {
+  const { categories, groups, loading, filtered, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters } = useListing()
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const tiles = props.tiles || []
+
+  // A tile appears after its Nth product, but only when enough products follow it to keep the grid balanced.
+  const entries = useMemo(() => {
+    const out = []
+    filtered.forEach((product, i) => {
+      out.push({ type: 'product', key: product.id, product })
+      const tile = tiles.find((t) => t.afterIndex === i + 1)
+      if (tile && filtered.length >= i + 3) out.push({ type: 'tile', key: `tile-${tile.afterIndex}`, tile })
+    })
+    return out
+  }, [filtered, tiles])
+
+  return (
+    <div className="col-body">
+      <aside className={`col-sidebar${filtersOpen ? ' is-open' : ''}`} aria-label="Filter products">
+        {hasFilters && (
+          <div className="col-sidebar__head">
+            <span className="text-xs font-medium">{filtered.length} pieces</span>
+            <button type="button" className="col-sidebar__clear" onClick={clearAll}>Clear all</button>
+          </div>
+        )}
+        {groups.map((group) => (
+          <div key={group.key} className="col-group">
+            <h2 className="col-group__title">{group.title}</h2>
+            <ul className="col-group__list">
+              {group.options.map((opt) => (
+                <li key={opt.value}>
+                  <label className="col-check">
+                    <input type="checkbox" checked={(selected[group.key] || []).includes(opt.value)} onChange={() => toggle(group.key, opt.value)} />
+                    <span>{opt.label}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </aside>
+
+      <section aria-label="Product catalog">
+        <div className="col-topbar">
+          <div className="col-pills" role="tablist" aria-label="Category filter">
+            {[{ slug: 'all', name: 'All' }, ...categories].map((c) => (
+              <button key={c.slug} type="button" role="tab" aria-selected={activeCategory === c.slug} className={`col-pill${activeCategory === c.slug ? ' is-active' : ''}`} onClick={() => setActiveCategory(c.slug)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div className="col-actions">
+            <button type="button" className="col-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
+              {filtersOpen ? 'Hide Filters' : 'Filters'}
+            </button>
+            <label className="col-sort">
+              <span className="sr-only">Sort products</span>
+              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} aria-label="Sort products">
+                {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="col-empty" aria-busy="true"><p>Loading pieces…</p></div>
+        ) : entries.length === 0 ? (
+          <div className="col-empty">
+            <p>No pieces match your selected filters.</p>
+            <button type="button" className="col-pill mt-4" onClick={clearAll}>Reset filters</button>
+          </div>
+        ) : (
+          <ul className="col-grid">
+            {entries.map((e) =>
+              e.type === 'product' ? (
+                <ProductCard key={e.key} product={toCard(e.product)} imageSizes="(min-width: 1024px) 25vw, 50vw" />
+              ) : (
+                <li key={e.key} className="col-feature">
+                  {e.tile.image && <img src={e.tile.image.src} srcSet={e.tile.image.srcSet} sizes="50vw" alt={e.tile.image.alt} className="col-feature__img" loading="lazy" />}
+                  <div className="col-feature__scrim" aria-hidden="true" />
+                  <div className="col-feature__content">
+                    <h3 className="col-feature__title">{e.tile.title} <em>{e.tile.italic}</em></h3>
+                    <p className="col-feature__body">{e.tile.body}</p>
+                  </div>
+                  {e.tile.link && <Link to={e.tile.link} className="col-feature__link" aria-label={`${e.tile.title} ${e.tile.italic}`} />}
+                </li>
+              ),
+            )}
+          </ul>
+        )}
+      </section>
+    </div>
+  )
+}

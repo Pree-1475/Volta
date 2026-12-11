@@ -6,7 +6,7 @@ export function NotFound() {
       <div className="cms-container">
         <p className="cms-eyebrow">404</p>
         <h1 className="cms-heading">Page not found</h1>
-        <p className="cms-body">The page you are looking for does not exist or has been moved.</p>
+        <p>The page you are looking for does not exist or has been moved.</p>
         <Link to="/" className="cms-btn">Return Home</Link>
       </div>
     </section>

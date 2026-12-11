@@ -4,13 +4,6 @@ import { useSite } from '../../api/SiteContext.jsx'
 import { SearchIcon } from '../ui/icons.jsx'
 import './SiteHeader.css'
 
-const defaultLinks = [
-  { label: 'Home', href: '/', end: true },
-  { label: 'Shop', href: '/collections' },
-  { label: 'Silver Idols', href: '/collections/silver-god-idols' },
-  { label: 'Contact Us', href: '/contact' },
-]
-
 const Svg = ({ children, size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{children}</svg>
 )
@@ -26,9 +19,10 @@ export default function SiteHeader() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const links = site?.header?.links?.length ? site.header.links : defaultLinks
+  const links = (site?.header?.links || []).map((l) => ({ ...l, end: l.link === '/' }))
   const wordmark = site?.header?.wordmark || 'VOLTA'
-  const searchPlaceholder = site?.header?.searchPlaceholder || 'Search .....'
+  const searchPlaceholder = site?.header?.searchPlaceholder || ''
+  const { phone, whatsapp } = site?.settings?.contact || {}
 
   useEffect(() => { setOpen(false) }, [pathname])
   useEffect(() => {
@@ -43,30 +37,30 @@ export default function SiteHeader() {
     if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`)
   }
   // hash links (e.g. /#contact) never show as the active page
-  const cls = (l) => ({ isActive }) => (isActive && !l.href.includes('#') ? 'is-active' : undefined)
+  const cls = (l) => ({ isActive }) => (isActive && !l.link.includes('#') ? 'is-active' : undefined)
 
   return (
     <header className="site-header">
       <div className="site-header__top">
         <div className="site-header__left">
           <button type="button" className="sh-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((o) => !o)}><MenuIcon open={open} /></button>
-          <Link to="/contact" className="sh-gold" aria-label="Help"><HelpIcon /></Link>
-          <Link to="/contact" className="sh-gold" aria-label="Contact us"><PhoneIcon /></Link>
+          {whatsapp && <a href={`https://wa.me/${whatsapp.replace(/\D/g, '')}`} className="sh-gold" aria-label="Chat on WhatsApp" rel="noopener noreferrer"><HelpIcon /></a>}
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="sh-gold" aria-label="Call us"><PhoneIcon /></a>}
         </div>
-        <Link to="/" className="site-header__logo" aria-label="Volta home">{wordmark}</Link>
+        <Link to="/" className="site-header__logo" aria-label={`${wordmark} home`}>{wordmark}</Link>
         <div className="site-header__right">
           <form className="sh-search" role="search" onSubmit={onSearch}>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} aria-label="Search products" />
             <button type="submit" className="sh-search__btn" aria-label="Search"><SearchIcon size={15} /></button>
           </form>
-          <Link to="/contact" className="sh-gold sh-contact-m" aria-label="Contact us"><PhoneIcon /></Link>
+          {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="sh-gold sh-contact-m" aria-label="Call us"><PhoneIcon /></a>}
         </div>
       </div>
       <nav className="site-header__nav" aria-label="Primary">
-        <ul>{links.map((l) => <li key={l.label}><NavLink to={l.href} end={l.end} className={cls(l)}>{l.label}</NavLink></li>)}</ul>
+        <ul>{links.map((l) => <li key={l.label}><NavLink to={l.link} end={l.end} className={cls(l)}>{l.label}</NavLink></li>)}</ul>
       </nav>
       <nav id="site-menu" className={`site-header__menu${open ? ' is-open' : ''}`} aria-label="Menu" hidden={!open}>
-        <ul>{links.map((l) => <li key={l.label}><NavLink to={l.href} end={l.end} className={cls(l)}>{l.label}</NavLink></li>)}</ul>
+        <ul>{links.map((l) => <li key={l.label}><NavLink to={l.link} end={l.end} className={cls(l)}>{l.label}</NavLink></li>)}</ul>
       </nav>
     </header>
   )

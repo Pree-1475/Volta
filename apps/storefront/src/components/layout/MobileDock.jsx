@@ -60,7 +60,7 @@ export default function MobileDock() {
           <button type="submit" aria-label="Search"><SearchIcon size={18} /></button>
         </form>
         <ul className="dock-chips" role="list">
-          {categories.map((c) => <li key={c.slug}><Link to={c.href}>{c.label}</Link></li>)}
+          {categories.map((c) => <li key={c.slug}><Link to={c.href}>{c.name}</Link></li>)}
         </ul>
       </DockSheet>
     </>

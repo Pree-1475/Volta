@@ -79,7 +79,7 @@ export default function ProductModel({ category, color, active = true, reduced =
       gl={{ antialias: true, alpha: true }}
     >
       <ambientLight intensity={0.35} />
-      <Environment preset="studio" />
+      <Environment files="/hdri/studio_small_03_1k.hdr" /> {/* self-hosted: the default preset loads from a third-party CDN, which the site policy blocks */}
       <Float speed={1.4} rotationIntensity={reduced ? 0 : 0.18} floatIntensity={reduced ? 0 : 0.5}>
         <Model color={color} />
       </Float>

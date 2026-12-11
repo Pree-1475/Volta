@@ -3,11 +3,10 @@ import ProductCarousel from '../../ui/ProductCarousel.jsx'
 import ProductCard from '../../ui/ProductCard.jsx'
 import './BestSellers.css'
 
-const noop = () => {} // stubs: wire to a real wishlist store / cart later
 
 export default function BestSellers({
-  products, title = 'Best Sellers', linkLabel = 'Browse Collection', linkHref = '/collections/best-sellers',
-  addToBagVisibility = 'hover', onToggleWishlist = noop, onAddToBag = noop,
+  products, title, linkLabel, linkHref,
+  addToBagVisibility = 'hover', onToggleWishlist, onAddToBag,
 }) {
   return (
     <section className="bs" aria-labelledby="bs-title">

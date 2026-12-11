@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { getLenis } from '../lenis.js'
 import { reducedNow } from '../hooks.js'
-import { consumeSkip, setCovered } from '../transition.js'
+import { setCovered } from '../transition.js'
 
 // Ivory curtain with the logo, wiped between pages (home <-> product). Scroll always resets to the top.
 export default function RouteCurtain() {
@@ -69,8 +69,6 @@ export default function RouteCurtain() {
       pending.current = false
       requestAnimationFrame(() => requestAnimationFrame(reveal))
       setTimeout(() => busy.current && root.current.style.display !== 'none' && reveal(), 800)
-    } else if (consumeSkip()) {
-      // shared-element transition: no curtain
     } else if (!reducedNow()) {
       // back/forward or any other navigation: cover instantly (before paint) and lift
       busy.current = true

@@ -9,13 +9,12 @@ import './CollectionShowcase.css'
 
 const PANEL_ID = 'showcase-panel'
 const FADE_MS = 150
-const noop = () => {} // stub: wire to a real wishlist store later
 
 /**
  * Collection showcase with filter tabs and a product carousel.
  * Renders a collection switcher only when multiple collections are provided.
  */
-export default function CollectionShowcase({ collections, defaultCollection = collections[0].id, onToggleWishlist = noop, onAddToBag = noop }) {
+export default function CollectionShowcase({ collections, defaultCollection = collections[0].id, onToggleWishlist, onAddToBag }) {
   const reduced = usePrefersReduced()
   const hasSwitcher = collections.length > 1
   const [activeId, setActiveId] = useState(defaultCollection)

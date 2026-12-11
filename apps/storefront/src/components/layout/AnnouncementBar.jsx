@@ -29,8 +29,8 @@ export default function AnnouncementBar({ messages, intervalMs = 4000 }) {
       <div className="announce__stage">
         {messages.map((m, i) => {
           const state = i === active ? 'is-active' : i === (active - 1 + messages.length) % messages.length ? 'is-leaving' : ''
-          const inner = m.href ? <Link to={m.href} tabIndex={i === active ? 0 : -1}>{m.text}</Link> : m.text
-          return <p key={m.id} className={`announce__msg ${state}`} aria-hidden={i === active ? undefined : true}>{inner}</p>
+          const inner = m.link ? <Link to={m.link} tabIndex={i === active ? 0 : -1}>{m.text}</Link> : m.text
+          return <p key={i} className={`announce__msg ${state}`} aria-hidden={i === active ? undefined : true}>{inner}</p>
         })}
       </div>
       <Diamond />
