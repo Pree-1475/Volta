@@ -1,5 +1,5 @@
-# Test, build the image, migrate the database, then deploy. Set the substitutions on the trigger
-# (see infra/deploy.md); _REGION, _BUCKET and _SITE_URL have no useful defaults.
+# Tests the code and builds the container image. It only needs permission to push to Artifact Registry;
+# it never deploys. Deploying is done by infra/release.sh, under the account of the person releasing.
 steps:
   - id: test
     name: node:22-slim
@@ -8,51 +8,11 @@ steps:
 
   - id: image
     name: gcr.io/cloud-builders/docker
-    args: ['build', '-f', 'infra/Dockerfile', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA', '.']
-
-  - id: push
-    name: gcr.io/cloud-builders/docker
-    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA']
-
-  # Migrations run before the new version takes traffic, over Neon's direct (non-pooled) connection.
-  - id: migrate
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk
-    entrypoint: gcloud
-    args:
-      - run
-      - jobs
-      - deploy
-      - volta-migrate
-      - --region=${_REGION}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA
-      - --service-account=volta-run@$PROJECT_ID.iam.gserviceaccount.com
-      - --command=node
-      - --args=apps/api/dist/migrate.js
-      - --set-secrets=DATABASE_URL=volta-db-direct-url:latest
-      - --max-retries=0
-      - --execute-now
-      - --wait
-
-  - id: deploy
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk
-    entrypoint: gcloud
-    args:
-      - run
-      - deploy
-      - volta
-      - --region=${_REGION}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA
-      - --service-account=volta-run@$PROJECT_ID.iam.gserviceaccount.com
-      - --allow-unauthenticated
-      - --min-instances=1
-      - --concurrency=80
-      - --set-env-vars=STORAGE_DRIVER=gcs,GCS_BUCKET=${_BUCKET},PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/${_BUCKET},SITE_URL=${_SITE_URL},DB_POOL_MAX=5
-      - --set-secrets=DATABASE_URL=volta-db-pooled-url:latest,SESSION_SECRET=volta-session-secret:latest
+    args: ['build', '-f', 'infra/Dockerfile', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$BUILD_ID', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:latest', '.']
 
 substitutions:
-  _REGION: asia-south1
-  _BUCKET: ''
-  _SITE_URL: ''
+  _REGION: us-east4
 
 images:
-  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$BUILD_ID
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:latest

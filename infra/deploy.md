@@ -1,83 +1,71 @@
 # Deploying Volta to Google Cloud Run + Neon
 
-One container serves the storefront, the admin panel (`/admin/`) and the API. Nothing here has been run yet:
-it needs your project details. Everything is a one-time setup except step 6, which is every release.
+One container serves the storefront (`/`), the admin panel (`/admin/`) and the API (`/api`). Project: `volta-517412`,
+region `us-east4` (next to the Neon database in Ohio, and a region where custom-domain mapping is available).
 
-## What you need to provide
-- GCP project id (and billing enabled) and region (default `asia-south1`, Mumbai)
-- Neon: the **pooled** connection string (host contains `-pooler`) and the **direct** one
-- A bucket name for uploaded photos (globally unique, e.g. `volta-media-<project>`)
-- The public address, e.g. `https://www.example.com`
-- The owner's email address and a strong first password
+## What exists in the cloud
+| Thing | Name |
+| --- | --- |
+| Cloud Run service | `volta` |
+| Cloud Run jobs (run once, then exit) | `volta-migrate`, `volta-seed` |
+| Container registry | Artifact Registry repo `volta` |
+| Photos | bucket `volta-517412-media` (public read; only the service can write) |
+| Secrets (Secret Manager) | `volta-db-pooled-url`, `volta-db-direct-url`, `volta-session-secret` |
+| Service identity | `volta-run@volta-517412.iam.gserviceaccount.com` |
 
-## 1. Enable services and create the registry
+The database is Neon (outside Google Cloud). The app uses the **pooled** connection; migrations use the **direct** one.
+
+## One-time setup (already done)
 ```bash
-gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com
-gcloud artifacts repositories create volta --repository-format=docker --location=asia-south1
-gcloud iam service-accounts create volta-run --display-name="Volta Cloud Run"
+P=volta-517412; R=us-east4
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudbuild.googleapis.com secretmanager.googleapis.com --project $P
+gcloud artifacts repositories create volta --repository-format=docker --location=$R --project $P
+gcloud iam service-accounts create volta-run --project $P
+gcloud storage buckets create gs://$P-media --location=$R --uniform-bucket-level-access --project $P
+gcloud storage buckets add-iam-policy-binding gs://$P-media --member=allUsers --role=roles/storage.objectViewer --project $P
+gcloud storage buckets add-iam-policy-binding gs://$P-media --member=serviceAccount:volta-run@$P.iam.gserviceaccount.com --role=roles/storage.objectAdmin --project $P
+# secrets: printf '%s' '<value>' | gcloud secrets create <name> --data-file=- ; then grant roles/secretmanager.secretAccessor to volta-run
 ```
 
-## 2. Photo bucket
-Photos are public (they appear on the storefront), so the bucket is publicly readable; only the service can write.
+## Every release
+1. Build and test the image (Cloud Build; it only pushes to the registry, it never deploys):
+   ```bash
+   gcloud builds submit --config infra/cloudbuild.yaml --region us-east4 --project volta-517412 .
+   ```
+2. Migrate the database and deploy (runs as you, with your gcloud login):
+   ```bash
+   PROJECT=volta-517412 BUCKET=volta-517412-media SITE_URL=https://<your-address> infra/release.sh
+   ```
+`SITE_URL` must be the public address people use (it drives sitemaps and canonical links). Re-run step 2 when it changes.
+
+## First owner and starter content (once)
+Creates the owner account plus the starter catalogue and pages. Safe to re-run. Pick a strong first password; change it
+under **Account** after signing in, then delete the job and the secret.
 ```bash
-gcloud storage buckets create gs://<BUCKET> --location=asia-south1 --uniform-bucket-level-access
-gcloud storage buckets add-iam-policy-binding gs://<BUCKET> --member=allUsers --role=roles/storage.objectViewer
-gcloud storage buckets add-iam-policy-binding gs://<BUCKET> \
-  --member=serviceAccount:volta-run@<PROJECT_ID>.iam.gserviceaccount.com --role=roles/storage.objectAdmin
+printf '%s' '<FIRST_PASSWORD>' | gcloud secrets create volta-seed-password --data-file=- --project volta-517412
+gcloud secrets add-iam-policy-binding volta-seed-password --project volta-517412 \
+  --member=serviceAccount:volta-run@volta-517412.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
+gcloud run jobs deploy volta-seed --project volta-517412 --region us-east4 \
+  --image us-east4-docker.pkg.dev/volta-517412/volta/app:latest \
+  --service-account volta-run@volta-517412.iam.gserviceaccount.com \
+  --command node --args apps/api/dist/seed.js \
+  --set-env-vars NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_BUCKET=volta-517412-media,PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/volta-517412-media,SEED_ADMIN_EMAIL=<OWNER_EMAIL> \
+  --set-secrets DATABASE_URL=volta-db-direct-url:latest,SESSION_SECRET=volta-session-secret:latest,SEED_ADMIN_PASSWORD=volta-seed-password:latest \
+  --max-retries 0 --execute-now --wait
 ```
 
-## 3. Secrets
+## Your own domain
+Cloud Run's built-in domain mapping works in `us-east4` but is a **Preview** feature (Google: not recommended for
+production because of latency). It is free and fine to start with:
 ```bash
-printf '%s' '<NEON_POOLED_URL>' | gcloud secrets create volta-db-pooled-url --data-file=-
-printf '%s' '<NEON_DIRECT_URL>' | gcloud secrets create volta-db-direct-url --data-file=-
-openssl rand -base64 48 | tr -d '\n' | gcloud secrets create volta-session-secret --data-file=-
-for s in volta-db-pooled-url volta-db-direct-url volta-session-secret; do
-  gcloud secrets add-iam-policy-binding $s \
-    --member=serviceAccount:volta-run@<PROJECT_ID>.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
-done
+gcloud beta run domain-mappings create --service volta --domain <your-domain> --region us-east4 --project volta-517412
 ```
-
-## 4. Let Cloud Build deploy
-```bash
-PROJECT_NUMBER=$(gcloud projects describe <PROJECT_ID> --format='value(projectNumber)')
-for role in run.admin iam.serviceAccountUser artifactregistry.writer; do
-  gcloud projects add-iam-policy-binding <PROJECT_ID> --member=serviceAccount:$PROJECT_NUMBER@cloudbuild.gserviceaccount.com --role=roles/$role
-done
-```
-
-## 5. First release
-```bash
-gcloud builds submit --config=infra/cloudbuild.yaml \
-  --substitutions=_BUCKET=<BUCKET>,_SITE_URL=https://<YOUR_DOMAIN>,_REGION=asia-south1 .
-```
-This runs the tests, builds the image, applies the database migrations (job `volta-migrate`) and deploys the service `volta`.
-
-## 6. First owner and starter content (once)
-Creates the owner account and the starter catalogue and pages (the same content you see locally). Safe to re-run.
-```bash
-printf '%s' '<FIRST_PASSWORD>' | gcloud secrets create volta-seed-password --data-file=-
-gcloud secrets add-iam-policy-binding volta-seed-password \
-  --member=serviceAccount:volta-run@<PROJECT_ID>.iam.gserviceaccount.com --role=roles/secretmanager.secretAccessor
-gcloud run jobs deploy volta-seed --region=asia-south1 \
-  --image=asia-south1-docker.pkg.dev/<PROJECT_ID>/volta/app:<COMMIT_SHA> \
-  --service-account=volta-run@<PROJECT_ID>.iam.gserviceaccount.com \
-  --command=node --args=apps/api/dist/seed.js \
-  --set-env-vars=NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_BUCKET=<BUCKET>,PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/<BUCKET>,SEED_ADMIN_EMAIL=<OWNER_EMAIL> \
-  --set-secrets=DATABASE_URL=volta-db-direct-url:latest,SEED_ADMIN_PASSWORD=volta-seed-password:latest \
-  --execute-now --wait
-```
-Change the password from **Account** after signing in, then delete the secret and the job.
-
-## 7. Domain
-```bash
-gcloud beta run domain-mappings create --service=volta --domain=<YOUR_DOMAIN> --region=asia-south1
-```
-Add the DNS records it prints, and keep `SITE_URL` equal to the final address (it drives sitemaps and canonical links).
-
-## Every later release
-Push to the branch or re-run step 5. Migrations are applied automatically before the new version goes live.
+Add the DNS records it prints at your domain registrar. Certificates take 15 minutes to a few hours. The production-grade
+alternative is a Google load balancer in front of the service (about $18/month). Nothing in the app changes between them.
 
 ## Before launch
-- Open the admin: confirm "Free shipping", "30-day returns" and hallmark wording under **Site & Globals** (they were carried over from the old storefront).
-- Fill in the WhatsApp number under **Site & Globals → Settings**; the "Enquire on WhatsApp" buttons stay hidden until it is set.
+- Open **Site & Globals → Business info** and replace the placeholder phone, WhatsApp number and email.
+- Confirm the "free shipping" and "30-day returns" wording is right for your business.
 - Publish the About and Contact pages when their text is ready (they are drafts).
+- The first visitor after a quiet spell waits a few seconds (the service and the free-tier database both sleep when idle).
+  Set `MIN_INSTANCES=1` on `infra/release.sh` (about $7/month) to keep the service warm.
