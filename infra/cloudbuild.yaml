@@ -1,0 +1,29 @@
+steps:
+  - name: 'node:22-slim'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        npm ci
+        npm run typecheck
+        npm test
+        npm run build
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['build', '-f', 'infra/Dockerfile', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA', '.']
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA']
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'volta-cms'
+      - '--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA'
+      - '--region=${_REGION}'
+      - '--min-instances=1'
+      - '--concurrency=80'
+      - '--allow-unauthenticated'
+substitutions:
+  _REGION: asia-south1
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA'
