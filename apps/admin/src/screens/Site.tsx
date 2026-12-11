@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { globalDefinitions } from '@volta/shared'
+import { globalDefinitions, settingsDefinition } from '@volta/shared'
 import { api } from '../api/client'
 import { FieldRenderer } from '../ui/FieldRenderer'
 
@@ -8,109 +8,71 @@ interface GlobalRow {
   key: string
   published: Record<string, unknown> | null
   draft: Record<string, unknown> | null
-  hasDraft: boolean
 }
+
+const TABS = [
+  { key: 'settings', ...settingsDefinition },
+  ...(['header', 'announcement', 'trust', 'footer'] as const).map((key) => ({ key, ...globalDefinitions[key] })),
+]
 
 export function Site() {
   const qc = useQueryClient()
-  const [tab, setTab] = useState<'header' | 'announcement' | 'trust' | 'footer' | 'settings'>('header')
-  const [draftVal, setDraftVal] = useState<Record<string, unknown>>({})
-  const [settingsVal, setSettingsVal] = useState<Record<string, unknown>>({})
-  const [msg, setMsg] = useState('')
+  const [tab, setTab] = useState('settings')
+  const [value, setValue] = useState<Record<string, unknown>>({})
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+  const isSettings = tab === 'settings'
+  const def = TABS.find((t) => t.key === tab)!
 
-  const { data: globalsData } = useQuery({
-    queryKey: ['globals'],
-    queryFn: () => api<{ items: GlobalRow[] }>('/globals'),
-  })
-  const { data: settingsData } = useQuery({
-    queryKey: ['settings'],
-    queryFn: () => api<Record<string, unknown>>('/settings'),
-  })
+  const { data: globals } = useQuery({ queryKey: ['globals'], queryFn: () => api<{ items: GlobalRow[] }>('/globals') })
+  const { data: settings } = useQuery({ queryKey: ['settings'], queryFn: () => api<Record<string, unknown>>('/settings') })
 
   useEffect(() => {
-    if (tab === 'settings') {
-      if (settingsData) setSettingsVal(settingsData)
-    } else {
-      const row = globalsData?.items.find((g) => g.key === tab)
-      if (row) setDraftVal((row.draft || row.published || {}) as Record<string, unknown>)
+    setMsg(null)
+    if (isSettings) return settings && setValue(settings)
+    const row = globals?.items.find((g) => g.key === tab)
+    if (row) setValue(row.draft || row.published || {})
+  }, [tab, isSettings, globals, settings])
+
+  /** Runs a save and reports the outcome, including the server's validation message when it refuses. */
+  const run = async (action: () => Promise<unknown>, done: string) => {
+    try {
+      await action()
+      await qc.invalidateQueries()
+      setMsg({ text: done, ok: true })
+    } catch (e) {
+      setMsg({ text: e instanceof Error ? e.message : 'Could not save', ok: false })
     }
-  }, [tab, globalsData, settingsData])
-
-  const saveDraft = async () => {
-    setMsg('')
-    await api(`/globals/${tab}/draft`, { method: 'PUT', body: JSON.stringify(draftVal) })
-    await qc.invalidateQueries({ queryKey: ['globals'] })
-    setMsg('Draft saved')
   }
-
-  const publish = async () => {
-    setMsg('')
-    await api(`/globals/${tab}/draft`, { method: 'PUT', body: JSON.stringify(draftVal) })
-    await api(`/globals/${tab}/publish`, { method: 'POST' })
-    await qc.invalidateQueries({ queryKey: ['globals'] })
-    setMsg('Published')
-  }
-
-  const saveSettings = async () => {
-    setMsg('')
-    await api('/settings', { method: 'PUT', body: JSON.stringify(settingsVal) })
-    await qc.invalidateQueries({ queryKey: ['settings'] })
-    setMsg('Settings saved')
-  }
-
-  const def = tab !== 'settings' ? globalDefinitions[tab] : null
+  const body = JSON.stringify(value)
+  const saveDraft = () => api(`/globals/${tab}/draft`, { method: 'PUT', body })
+  const publish = async () => { await saveDraft(); await api(`/globals/${tab}/publish`, { method: 'POST' }) }
 
   return (
     <div>
       <div className="adm-head">
         <h1>Site & Globals</h1>
-        {msg && <span className="adm-badge adm-badge--active">{msg}</span>}
+        {msg && <span className={`adm-badge ${msg.ok ? 'adm-badge--active' : ''}`} role="status" style={msg.ok ? undefined : { background: '#fdf3f2', color: '#8c1d18' }}>{msg.text}</span>}
       </div>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-        {(['header', 'announcement', 'trust', 'footer', 'settings'] as const).map((k) => (
-          <button key={k} type="button" className={`adm-btn ${tab === k ? 'adm-btn--primary' : ''}`} onClick={() => setTab(k)}>
-            {k.charAt(0).toUpperCase() + k.slice(1)}
-          </button>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}>
+        {TABS.map((t) => (
+          <button key={t.key} type="button" className={`adm-btn ${tab === t.key ? 'adm-btn--primary' : ''}`} onClick={() => setTab(t.key)}>{t.label}</button>
         ))}
       </div>
+      <p className="adm-help" style={{ marginBottom: 16 }}>{def.description}</p>
 
-      {tab === 'settings' ? (
-        <div className="adm-card">
-          <div className="adm-field">
-            <label>Brand Name</label>
-            <input
-              className="adm-input"
-              value={String((settingsVal.brand as Record<string, unknown> | undefined)?.name ?? '')}
-              onChange={(e) => setSettingsVal({ ...settingsVal, brand: { ...(settingsVal.brand as object), name: e.target.value } })}
-            />
-          </div>
-          <div className="adm-field">
-            <label>WhatsApp Number (for Enquiry Mode)</label>
-            <input
-              className="adm-input"
-              value={String((settingsVal.contact as Record<string, unknown> | undefined)?.whatsapp ?? '')}
-              onChange={(e) => setSettingsVal({ ...settingsVal, contact: { ...(settingsVal.contact as object), whatsapp: e.target.value } })}
-            />
-          </div>
-          <div className="adm-field">
-            <label>Shipping Text</label>
-            <textarea
-              className="adm-textarea"
-              value={String((settingsVal.delivery as Record<string, unknown> | undefined)?.shippingText ?? '')}
-              onChange={(e) => setSettingsVal({ ...settingsVal, delivery: { ...(settingsVal.delivery as object), shippingText: e.target.value } })}
-            />
-          </div>
-          <button type="button" className="adm-btn adm-btn--primary" onClick={saveSettings}>Save Settings</button>
+      <div className="adm-card">
+        <FieldRenderer fields={def.fields} value={value} onChange={setValue} />
+        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+          {isSettings ? (
+            <button type="button" className="adm-btn adm-btn--primary" onClick={() => run(() => api('/settings', { method: 'PUT', body }), 'Saved')}>Save</button>
+          ) : (
+            <>
+              <button type="button" className="adm-btn" onClick={() => run(saveDraft, 'Draft saved')}>Save Draft</button>
+              <button type="button" className="adm-btn adm-btn--primary" onClick={() => run(publish, 'Published')}>Publish</button>
+            </>
+          )}
         </div>
-      ) : def ? (
-        <div className="adm-card">
-          <FieldRenderer fields={def.fields} value={draftVal} onChange={setDraftVal} />
-          <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-            <button type="button" className="adm-btn" onClick={saveDraft}>Save Draft</button>
-            <button type="button" className="adm-btn adm-btn--primary" onClick={publish}>Publish</button>
-          </div>
-        </div>
-      ) : null}
+      </div>
     </div>
   )
 }

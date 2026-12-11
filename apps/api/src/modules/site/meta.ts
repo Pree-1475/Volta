@@ -9,6 +9,7 @@ import { getPublicProduct } from '../public/service'
 
 export interface PageMeta {
   status: 200 | 404
+  brand: string
   title: string
   description: string
   image?: string
@@ -33,7 +34,7 @@ export async function resolvePageMeta(db: Executor, storage: Storage, siteUrl: s
   const suffix = settings.seo.titleSuffix ? ` ${settings.seo.titleSuffix}` : ''
   const fallbackDescription = settings.seo.defaultDescription || settings.brand.tagline
   const organization = { '@context': 'https://schema.org', '@type': 'Organization', name: brand, url: siteUrl }
-  const base: PageMeta = { status: 200, title: brand, description: fallbackDescription, jsonLd: organization }
+  const base: PageMeta = { status: 200, brand, title: brand, description: fallbackDescription, jsonLd: organization }
 
   const fromPage = async (slug: string): Promise<PageMeta | null> => {
     const [row] = await db
@@ -45,7 +46,7 @@ export async function resolvePageMeta(db: Executor, storage: Storage, siteUrl: s
     if (!row) return null
     const image = await imageUrl(db, storage, row.seo.imageId)
     const title = row.seo.title || (slug === 'home' ? brand : `${row.versionTitle}${suffix}`)
-    return { status: 200, title, description: row.seo.description || fallbackDescription, image: image && absolute(siteUrl, image), jsonLd: organization }
+    return { ...base, title, description: row.seo.description || fallbackDescription, image: image && absolute(siteUrl, image), jsonLd: organization }
   }
 
   if (urlPath === '/') return (await fromPage('home')) ?? base
@@ -74,7 +75,7 @@ async function productMeta(db: Executor, storage: Storage, siteUrl: string, slug
     const inStock = p.variants.some((v) => v.inStock)
     const description = p.seo.description
     return {
-      status: 200,
+      ...base,
       title: p.seo.title === p.name ? `${p.name}${suffix}` : p.seo.title,
       description,
       image: images[0],

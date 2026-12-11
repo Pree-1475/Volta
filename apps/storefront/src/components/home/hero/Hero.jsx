@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import HeroPanel from './HeroPanel.jsx'
 import HeroIndicator from './HeroIndicator.jsx'
 import { useMedia, usePrefersReduced } from '../../../hooks.js'
+import { useSite } from '../../../api/SiteContext.jsx'
 import './Hero.css'
 
 /** Three-panel hero. `panels` come from data/home/hero.js. */
 export default function Hero({ panels }) {
+  const { site } = useSite()
+  const brand = site?.settings?.brand || {}
   const root = useRef(null)
   const track = useRef(null)
   const reduced = usePrefersReduced()
@@ -70,7 +73,7 @@ export default function Hero({ panels }) {
 
   return (
     <section ref={root} className="hero" aria-label="Featured categories">
-      <h1 className="sr-only">Volta: gold plated jewellery and silver god idols</h1>
+      <h1 className="sr-only">{[brand.name, brand.tagline].filter(Boolean).join(': ')}</h1>
       <div ref={track} className="hero__track">
         {panels.map((p, i) => (
           <HeroPanel key={p.id} panel={p} slide={slide} playing={playing} reducedMotion={reduced} priority={i === 0} />

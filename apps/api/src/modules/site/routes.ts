@@ -12,6 +12,7 @@ const safeJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u0
 
 function injectMeta(html: string, meta: PageMeta, url: string) {
   const tags = [
+    `<meta name="application-name" content="${escapeHtml(meta.brand)}" />`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
     `<link rel="canonical" href="${escapeHtml(url)}" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
@@ -23,7 +24,7 @@ function injectMeta(html: string, meta: PageMeta, url: string) {
   // The built index.html carries generic title/description/og tags; replace them rather than duplicate.
   return html
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`)
-    .replace(/\s*<meta (?:name="description"|property="og:(?:title|description)")[^>]*>/gi, '')
+    .replace(/\s*<meta (?:name="(?:description|application-name)"|property="og:(?:title|description)")[^>]*>/gi, '')
     .replace('</head>', `    ${tags.join('\n    ')}\n  </head>`)
 }
 

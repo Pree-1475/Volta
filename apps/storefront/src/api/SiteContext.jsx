@@ -11,10 +11,3 @@ export function SiteProvider({ children }) {
 export function useSite() {
   return useContext(SiteContext)
 }
-
-export function buildWhatsAppUrl(settings, productName, priceText) {
-  const phone = (settings?.contact?.whatsapp || '').replace(/[^\d]/g, '')
-  const template = settings?.commerce?.enquiryMessage || 'Hi Volta, I would like to enquire about {product} ({price}).'
-  const text = template.replace('{product}', productName || '').replace('{price}', priceText || '')
-  return phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`
-}

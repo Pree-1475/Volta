@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { usePrefersReduced } from '../../../hooks.js'
+import { brandName } from '../../../lib/brand.js'
 import './JewelleryBox.css'
 
 const smooth = (t) => t * t * (3 - 2 * t)
 
 /** Newsletter block inside a jewellery box: the lid swings open as the section scrolls into view. */
 export default function JewelleryBox({
-  eyebrow = 'THE VOLTA LIST', title = 'Be the first to open what’s new', text = 'New arrivals and silver idol collections, delivered to your inbox.',
+  eyebrow = '', title = 'Be the first to open what’s new', text = 'New arrivals and silver idol collections, delivered to your inbox.',
   onSubscribe = () => {},
 }) {
   const root = useRef(null)
@@ -50,7 +51,7 @@ export default function JewelleryBox({
             </form>
           )}
         </div>
-        <div className="jbox__lid" aria-hidden="true"><span className="jbox__mark">VOLTA</span></div>
+        <div className="jbox__lid" aria-hidden="true"><span className="jbox__mark">{brandName().toUpperCase()}</span></div>
       </div>
     </section>
   )

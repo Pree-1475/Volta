@@ -4,8 +4,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { markReady } from '../ready.js'
 import { getLenis } from '../lenis.js'
 import { reducedNow } from '../hooks.js'
+import { brandName } from '../lib/brand.js'
 
-const BRAND = 'VOLTA'
+const BRAND = brandName().toUpperCase()
 
 export default function Preloader() {
   const root = useRef()

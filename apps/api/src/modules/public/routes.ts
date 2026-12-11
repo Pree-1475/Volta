@@ -20,7 +20,8 @@ const searchQuery = z.object({
 })
 const reviewsQuery = z.object({ product: z.string().optional() })
 
-const CACHE_HEADER = 'public, max-age=60, stale-while-revalidate=300'
+// Short on purpose: an owner who saves a change in the admin should see it on the shop within about a minute.
+const CACHE_HEADER = 'public, max-age=30, stale-while-revalidate=30'
 
 export async function publicRoutes(app: FastifyInstance) {
   app.addHook('onSend', async (req, reply, payload) => {

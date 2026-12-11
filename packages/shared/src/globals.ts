@@ -105,3 +105,46 @@ export const siteSettings = z.object({
   seo: z.object({ titleSuffix: z.string().trim().max(60).default(' — Volta'), defaultDescription: z.string().trim().max(300).default(''), defaultImage: imageRef.default(emptyImage()) }).default({}),
 })
 export type SiteSettings = z.infer<typeof siteSettings>
+
+/** The "Business info" form in the admin: everything the storefront reads from settings. Saved immediately (no draft). */
+export const settingsDefinition: { label: string; description: string; fields: FieldSpec[] } = {
+  label: 'Business info',
+  description: 'Your shop name, contact details and delivery promises. Changes go live as soon as you save.',
+  fields: [
+    {
+      key: 'brand', label: 'Shop', type: 'group',
+      fields: [
+        { key: 'name', label: 'Shop name', type: 'text', hint: 'Shown in the loading screen, footer and browser tab.' },
+        { key: 'tagline', label: 'Tagline', type: 'text', hint: 'A short line describing the shop. Used for search engines when no description is set.' },
+      ],
+    },
+    {
+      key: 'contact', label: 'Contact details', type: 'group',
+      fields: [
+        { key: 'phone', label: 'Phone', type: 'text', hint: 'Shown in the header and footer as a tap-to-call link.' },
+        { key: 'whatsapp', label: 'WhatsApp number', type: 'text', hint: 'With country code, e.g. 919876543210. Powers every "Enquire on WhatsApp" button; the buttons are hidden while this is empty.' },
+        { key: 'email', label: 'Email', type: 'text' },
+        { key: 'address', label: 'Address', type: 'textarea', hint: 'Shown in the footer. Leave empty to hide.' },
+      ],
+    },
+    {
+      key: 'commerce', label: 'Enquiries', type: 'group',
+      fields: [{ key: 'enquiryMessage', label: 'WhatsApp message', type: 'textarea', hint: 'What the customer\'s message starts with. {product} and {price} are filled in automatically.' }],
+    },
+    {
+      key: 'delivery', label: 'Delivery', type: 'group',
+      fields: [
+        { key: 'etaMinDays', label: 'Fastest delivery (working days)', type: 'number' },
+        { key: 'etaMaxDays', label: 'Slowest delivery (working days)', type: 'number' },
+        { key: 'shippingText', label: 'Shipping & returns text', type: 'textarea', hint: 'Shown under "Shipping" on every product page.' },
+      ],
+    },
+    {
+      key: 'seo', label: 'Search engines', type: 'group',
+      fields: [
+        { key: 'titleSuffix', label: 'Title ending', type: 'text', hint: 'Added to page titles, e.g. "— Volta".' },
+        { key: 'defaultDescription', label: 'Default description', type: 'textarea', hint: 'Used where a page has no description of its own.' },
+      ],
+    },
+  ],
+}

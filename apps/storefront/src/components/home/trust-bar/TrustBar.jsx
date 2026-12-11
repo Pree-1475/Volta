@@ -1,3 +1,4 @@
+import { brandName } from '../../../lib/brand.js'
 import './TrustBar.css'
 
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.2, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -11,7 +12,7 @@ export const TRUST_ICONS = {
 /** Row of reassurance cards. Items come from data/home/trust-bar.js. */
 export default function TrustBar({ items }) {
   return (
-    <section className="trust" aria-label="Why shop with Volta">
+    <section className="trust" aria-label={`Why shop with ${brandName()}`}>
       <ul className="trust__list" role="list">
         {items.map((it) => (
           <li key={it.id} className="trust__item">

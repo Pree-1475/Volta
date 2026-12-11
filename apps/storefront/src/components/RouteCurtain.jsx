@@ -3,7 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { gsap } from 'gsap'
 import { getLenis } from '../lenis.js'
 import { reducedNow } from '../hooks.js'
+import { brandName } from '../lib/brand.js'
 import { setCovered } from '../transition.js'
+
+const BRAND = brandName()
 
 // Ivory curtain with the logo, wiped between pages (home <-> product). Scroll always resets to the top.
 export default function RouteCurtain() {
@@ -83,8 +86,8 @@ export default function RouteCurtain() {
     <div ref={root} aria-hidden className="fixed inset-0 z-[95] hidden bg-ivory" style={{ display: 'none' }}>
       <div className="rc-logo absolute inset-0 grid place-items-center">
         <div className="flex items-center gap-4">
-          <span className="grid h-12 w-12 place-items-center rounded-full border border-gold font-display text-2xl text-gold">V</span>
-          <span className="font-display text-3xl tracking-[0.2em] md:text-4xl">VOLTA</span>
+          <span className="grid h-12 w-12 place-items-center rounded-full border border-gold font-display text-2xl text-gold">{BRAND.charAt(0)}</span>
+          <span className="font-display text-3xl tracking-[0.2em] md:text-4xl">{BRAND.toUpperCase()}</span>
         </div>
       </div>
     </div>

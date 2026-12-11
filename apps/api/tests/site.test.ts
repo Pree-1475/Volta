@@ -17,6 +17,11 @@ describe('storefront HTML', () => {
     expect(ld).toMatchObject({ '@type': 'Product', name: 'Volta Twist Ring', offers: { price: 799, priceCurrency: 'INR' } })
   })
 
+  it('tells the storefront the brand name set in the admin', async () => {
+    await t.admin('PUT', '/settings', { ...(await t.admin('GET', '/settings')).json(), brand: { name: 'Aurum', tagline: '', logo: { mediaId: null, alt: '' } } })
+    expect((await page('/')).body).toContain('<meta name="application-name" content="Aurum" />')
+  })
+
   it('uses the CMS title for categories and the brand for home', async () => {
     expect((await page('/collections/rings')).body).toContain('<title>Rings — Volta</title>')
     expect((await page('/')).statusCode).toBe(200)
