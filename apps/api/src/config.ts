@@ -1,0 +1,37 @@
+import { z } from 'zod'
+
+const bool = z.enum(['true', 'false']).transform((v) => v === 'true')
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().default(8080),
+  DATABASE_URL: z.string().default('postgres://postgres:postgres@127.0.0.1:54329/postgres'),
+  /** Neon pooled connections: keep this modest because every Cloud Run instance opens its own pool. */
+  DB_POOL_MAX: z.coerce.number().int().min(1).default(10),
+  SESSION_SECRET: z.string().min(32, 'SESSION_SECRET must be at least 32 characters').default('dev-only-secret-change-me-dev-only-secret'),
+  SESSION_DAYS: z.coerce.number().default(14),
+  /** Public address of the site, used in sitemaps and canonical URLs. */
+  SITE_URL: z.string().default('http://localhost:5174'),
+  STORAGE_DRIVER: z.enum(['local', 'gcs']).default('local'),
+  LOCAL_MEDIA_DIR: z.string().default('.data/media'),
+  GCS_BUCKET: z.string().optional(),
+  /** Base URL that serves files from the bucket (CDN or storage.googleapis.com/<bucket>). */
+  PUBLIC_MEDIA_BASE_URL: z.string().default('/media'),
+  /** Built apps to serve from this same service in production. */
+  STOREFRONT_DIR: z.string().optional(),
+  ADMIN_DIR: z.string().optional(),
+  COOKIE_SECURE: bool.optional(),
+  /** Send "api only" CORS headers for these origins (dev only; production is same-origin). */
+  CORS_ORIGINS: z.string().default(''),
+  LOG_LEVEL: z.string().default('info'),
+})
+
+export type Config = z.infer<typeof schema> & { cookieSecure: boolean; isProd: boolean }
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
+  const parsed = schema.parse(env)
+  const isProd = parsed.NODE_ENV === 'production'
+  if (isProd && parsed.SESSION_SECRET.startsWith('dev-only')) throw new Error('SESSION_SECRET must be set in production')
+  if (parsed.STORAGE_DRIVER === 'gcs' && !parsed.GCS_BUCKET) throw new Error('GCS_BUCKET is required when STORAGE_DRIVER=gcs')
+  return { ...parsed, isProd, cookieSecure: parsed.COOKIE_SECURE ?? isProd }
+}

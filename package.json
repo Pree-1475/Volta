@@ -1,29 +1,26 @@
 {
-  "name": "aurelia",
+  "name": "volta",
   "private": true,
-  "version": "0.1.0",
   "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "engines": { "node": ">=20" },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "dependencies": {
-    "@react-three/drei": "^9.114.0",
-    "@react-three/fiber": "^8.17.10",
-    "framer-motion": "^11.11.17",
-    "gsap": "^3.12.5",
-    "lenis": "^1.1.13",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.27.0",
-    "three": "^0.169.0"
+    "dev": "concurrently -k -n db,api,admin,shop -c gray,blue,magenta,green \"npm:dev:db\" \"npm:dev:api\" \"npm:dev:admin\" \"npm:dev:storefront\"",
+    "dev:db": "npm run dev:db -w @volta/api",
+    "dev:api": "wait-on tcp:54329 && npm run dev -w @volta/api",
+    "dev:admin": "npm run dev -w @volta/admin",
+    "dev:storefront": "npm run dev -w @volta/storefront",
+    "build": "npm run build -w @volta/shared && npm run build -w @volta/storefront && npm run build -w @volta/admin && npm run build -w @volta/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate -w @volta/api",
+    "db:migrate": "npm run db:migrate -w @volta/api",
+    "db:seed": "npm run db:seed -w @volta/api",
+    "setup": "npm install && npm run db:migrate && npm run db:seed"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.3",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.47",
-    "tailwindcss": "^3.4.14",
-    "vite": "^5.4.10"
+    "concurrently": "^9.0.0",
+    "typescript": "^5.6.0",
+    "wait-on": "^8.0.0"
   }
 }

@@ -20,3 +20,10 @@ npm-debug.log*
 .env
 .env.*
 *.local
+
+# Volta
+!.env.example
+.data/
+*.tsbuildinfo
+playwright-report/
+test-results/
