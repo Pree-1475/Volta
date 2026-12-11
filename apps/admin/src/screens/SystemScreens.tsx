@@ -103,17 +103,17 @@ export function Audience() {
 export function Users() {
   const { data } = useQuery({
     queryKey: ['users'],
-    queryFn: () => api<{ items: Array<{ id: string; email: string; name: string; role: string; active: boolean }> }>('/users'),
+    queryFn: () => api<{ items: Array<{ id: string; username: string; name: string; role: string; active: boolean }> }>('/users'),
   })
   return (
     <div>
       <div className="adm-head"><h1>Users</h1></div>
       <div className="adm-card">
         <table className="adm-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Active</th></tr></thead>
+          <thead><tr><th>Name</th><th>Sign-in ID</th><th>Role</th><th>Active</th></tr></thead>
           <tbody>
             {(data?.items || []).map((u) => (
-              <tr key={u.id}><td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.active ? 'Yes' : 'No'}</td></tr>
+              <tr key={u.id}><td>{u.name}</td><td>{u.username}</td><td>{u.role}</td><td>{u.active ? 'Yes' : 'No'}</td></tr>
             ))}
           </tbody>
         </table>
@@ -125,7 +125,7 @@ export function Users() {
 export function AuditLog() {
   const { data } = useQuery({
     queryKey: ['audit'],
-    queryFn: () => api<{ items: Array<{ id: string; userEmail: string; action: string; entity: string; summary: string; createdAt: string }> }>('/audit'),
+    queryFn: () => api<{ items: Array<{ id: string; username: string; action: string; entity: string; summary: string; createdAt: string }> }>('/audit'),
   })
   return (
     <div>
@@ -137,7 +137,7 @@ export function AuditLog() {
             {(data?.items || []).map((a) => (
               <tr key={a.id}>
                 <td>{new Date(a.createdAt).toLocaleString()}</td>
-                <td>{a.userEmail || '—'}</td>
+                <td>{a.username || '—'}</td>
                 <td>{a.action}</td>
                 <td>{a.entity}</td>
                 <td>{a.summary}</td>
@@ -150,13 +150,13 @@ export function AuditLog() {
   )
 }
 
-export function Account({ user, onLogout }: { user: { email: string; name: string; role: string }; onLogout: () => void }) {
+export function Account({ user, onLogout }: { user: { username: string; name: string; role: string }; onLogout: () => void }) {
   return (
     <div>
       <div className="adm-head"><h1>Account</h1></div>
       <div className="adm-card">
         <p><strong>Name:</strong> {user.name}</p>
-        <p><strong>Email:</strong> {user.email}</p>
+        <p><strong>Sign-in ID:</strong> {user.username}</p>
         <p><strong>Role:</strong> {user.role}</p>
         <button type="button" className="adm-btn adm-btn--danger" onClick={onLogout}>Sign Out</button>
       </div>

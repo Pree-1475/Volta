@@ -22,7 +22,7 @@ export const auditLog = pgTable(
   {
     id: id(),
     userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
-    userEmail: text('user_email').notNull().default(''),
+    username: text('username').notNull().default(''),
     action: text('action').notNull(),
     entity: text('entity').notNull(),
     entityId: text('entity_id').notNull().default(''),

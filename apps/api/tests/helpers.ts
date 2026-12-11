@@ -10,7 +10,7 @@ import { runMigrations } from '../src/db/migrate'
 import { seedAll } from '../src/db/seed'
 import { createStorage } from '../src/lib/storage'
 
-export const OWNER = { email: 'owner@test.volta', password: 'secret-pass-123' }
+export const OWNER = { username: 'owner', password: 'secret-pass-123' }
 
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>
 

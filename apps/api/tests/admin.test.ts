@@ -8,6 +8,15 @@ afterAll(async () => { await t.close() })
 const publicGet = (url: string) => t.app.inject({ method: 'GET', url: `/api/public${url}` })
 
 describe('auth', () => {
+  it('signs in with an ID (not an email), ignoring letter case', async () => {
+    const ok = await t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { username: ` ${OWNER.username.toUpperCase()} `, password: OWNER.password } })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.json().user.username).toBe(OWNER.username)
+    const bad = await t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { username: 'nobody', password: 'x' } })
+    expect(bad.statusCode).toBe(401)
+    expect(bad.json().error.message).toBe('Incorrect ID or password')
+  })
+
   it('rejects anonymous calls and mutations without a CSRF token', async () => {
     expect((await t.app.inject({ method: 'GET', url: '/api/admin/categories' })).statusCode).toBe(401)
     const login = await t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: OWNER })
@@ -17,13 +26,13 @@ describe('auth', () => {
   })
 
   it('locks the account after repeated wrong passwords', async () => {
-    const attempt = () => t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { email: 'locked@test.volta', password: 'wrong-password' } })
-    await t.admin('POST', '/users', { email: 'locked@test.volta', name: 'Locked', role: 'editor', password: 'correct-horse-123' })
+    const attempt = () => t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { username: 'locked-user', password: 'wrong-password' } })
+    await t.admin('POST', '/users', { username: 'locked-user', name: 'Locked', role: 'editor', password: 'correct-horse-123' })
     const codes: number[] = []
     for (let i = 0; i < 6; i++) codes.push((await attempt()).statusCode)
     expect(codes.slice(0, 5).every((c) => c === 401)).toBe(true)
     expect(codes[5]).toBe(429)
-    const right = await t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { email: 'locked@test.volta', password: 'correct-horse-123' } })
+    const right = await t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { username: 'locked-user', password: 'correct-horse-123' } })
     expect(right.statusCode).toBe(429)
   })
 })

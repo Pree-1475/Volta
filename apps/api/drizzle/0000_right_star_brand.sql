@@ -8,7 +8,7 @@ CREATE TABLE "sessions" (
 --> statement-breakpoint
 CREATE TABLE "users" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"email" text NOT NULL,
+	"username" text NOT NULL,
 	"name" text NOT NULL,
 	"role" text DEFAULT 'editor' NOT NULL,
 	"password_hash" text NOT NULL,
@@ -18,7 +18,7 @@ CREATE TABLE "users" (
 	"last_login_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "users_email_unique" UNIQUE("email")
+	CONSTRAINT "users_username_unique" UNIQUE("username")
 );
 --> statement-breakpoint
 CREATE TABLE "media" (
@@ -174,7 +174,7 @@ CREATE TABLE "pages" (
 CREATE TABLE "audit_log" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid,
-	"user_email" text DEFAULT '' NOT NULL,
+	"username" text DEFAULT '' NOT NULL,
 	"action" text NOT NULL,
 	"entity" text NOT NULL,
 	"entity_id" text DEFAULT '' NOT NULL,

@@ -12,14 +12,14 @@ export async function requireAuth(this: FastifyInstance, req: FastifyRequest, _r
   const token = req.cookies[SESSION_COOKIE]
   if (!token) throw unauthorized()
   const [row] = await this.db
-    .select({ csrf: sessions.csrfToken, id: users.id, email: users.email, name: users.name, role: users.role })
+    .select({ csrf: sessions.csrfToken, id: users.id, username: users.username, name: users.name, role: users.role })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.id, sha256(token)), gt(sessions.expiresAt, new Date()), eq(users.active, true)))
     .limit(1)
   if (!row) throw unauthorized('Your session has expired. Please sign in again.')
   if (MUTATING.has(req.method) && req.headers['x-csrf-token'] !== row.csrf) throw forbidden('Security check failed. Reload the page and try again.')
-  req.user = { id: row.id, email: row.email, name: row.name, role: row.role }
+  req.user = { id: row.id, username: row.username, name: row.name, role: row.role }
   req.csrfToken = row.csrf
 }
 

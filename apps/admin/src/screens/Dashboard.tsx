@@ -9,7 +9,7 @@ interface DashboardData {
     pendingReviews: number
     unpublishedPageChanges: number
   }
-  recentAudit: Array<{ id: string; userEmail: string; action: string; entity: string; summary: string; createdAt: string }>
+  recentAudit: Array<{ id: string; username: string; action: string; entity: string; summary: string; createdAt: string }>
 }
 
 export function Dashboard() {
@@ -60,7 +60,7 @@ export function Dashboard() {
               {data.recentAudit.map((a) => (
                 <tr key={a.id}>
                   <td>{new Date(a.createdAt).toLocaleString()}</td>
-                  <td>{a.userEmail || '—'}</td>
+                  <td>{a.username || '—'}</td>
                   <td><span className="adm-badge">{a.action}</span></td>
                   <td>{a.summary}</td>
                 </tr>

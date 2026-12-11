@@ -7,9 +7,11 @@ const rupees = z.number().min(0).max(10_000_000)
 // ---- Auth / users -----------------------------------------------------------
 export const role = z.enum(['owner', 'editor'])
 export type Role = z.infer<typeof role>
-export const loginInput = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(200) })
+export const loginInput = z.object({ username: z.string().trim().toLowerCase().min(1).max(40), password: z.string().min(1).max(200) })
 export const passwordField = z.string().min(10, 'Use at least 10 characters').max(200)
-export const userCreateInput = z.object({ email: z.string().trim().toLowerCase().email(), name: z.string().trim().min(1).max(80), role, password: passwordField })
+/** The sign-in ID: lowercase letters, numbers, dots, dashes and underscores. */
+export const usernameField = z.string().trim().toLowerCase().min(3, 'At least 3 characters').max(40).regex(/^[a-z0-9._-]+$/, 'Use letters, numbers, . - _ only')
+export const userCreateInput = z.object({ username: usernameField, name: z.string().trim().min(1).max(80), role, password: passwordField })
 export const userUpdateInput = z.object({ name: z.string().trim().min(1).max(80), role, active: z.boolean(), password: passwordField.optional() })
 export const changePasswordInput = z.object({ currentPassword: z.string().min(1), newPassword: passwordField })
 

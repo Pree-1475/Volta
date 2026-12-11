@@ -16,7 +16,7 @@ Monorepo for the Volta store (18K gold-plated jewellery and pure silver god idol
 npm install
 npm run dev                  # starts the local database, API (:8080), shop (:5173) and admin (:5174/admin/)
 npm run db:migrate           # in a second terminal, the first time: create the tables...
-npm run db:seed              # ...and add the starter catalogue and pages. Owner: owner@volta.in / volta-dev-admin
+npm run db:seed              # ...and add the starter catalogue and pages. Sign in at /admin/ with ID `owner`, password `volta-dev-admin`
 ```
 (`npm run setup` does install, migrate and seed in one go once the database is running.)
 

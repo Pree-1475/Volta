@@ -14,7 +14,7 @@ import './styles/admin.css'
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
 interface User {
-  email: string
+  username: string
   name: string
   role: string
 }

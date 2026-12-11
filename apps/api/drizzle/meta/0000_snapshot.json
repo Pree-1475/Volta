@@ -1,5 +1,5 @@
 {
-  "id": "b4ae9b5c-329d-4e19-b90b-f5b1b62ac0af",
+  "id": "0b350315-ce26-46ee-bcb2-fee8854502dc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -73,8 +73,8 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "email": {
-          "name": "email",
+        "username": {
+          "name": "username",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -143,11 +143,11 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "users_email_unique": {
-          "name": "users_email_unique",
+        "users_username_unique": {
+          "name": "users_username_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "email"
+            "username"
           ]
         }
       },
@@ -1391,8 +1391,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "user_email": {
-          "name": "user_email",
+        "username": {
+          "name": "username",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

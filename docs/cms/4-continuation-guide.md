@@ -166,7 +166,7 @@ Reads the **existing storefront data from git history of this branch** (`apps/st
 `data/collections.js`, `constants/routes.js`, `public/photos/CREDITS.md`) and local images, and builds a complete working site.
 Move `apps/storefront/public/photos/**` to `apps/api/seed-assets/photos/**` (`git mv`) and import each used file through
 the **same `uploadImage` pipeline** (so variants exist). Required behaviour:
-- Owner user from env `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (dev defaults allowed only when `NODE_ENV=development`;
+- Owner user from env `SEED_ADMIN_USERNAME` / `SEED_ADMIN_PASSWORD` (dev defaults allowed only when `NODE_ENV=development`;
   refuse to seed an admin in production without them). Print what was created.
 - Categories: rings, necklaces, bracelets, silver-god-idols (active); **earrings = draft** (no products yet, hidden from nav).
   Per-category `optionGroups` from `Product.jsx` (`SIZES`, `FINISHES`) and `careText`/`certificateText` from its accordion

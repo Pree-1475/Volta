@@ -9,7 +9,7 @@ import { hashPassword } from '../../lib/password'
 import { requireOwner } from '../../plugins/auth'
 
 const idParam = z.object({ id: z.string().uuid() })
-const cols = { id: users.id, email: users.email, name: users.name, role: users.role, active: users.active, lastLoginAt: users.lastLoginAt, createdAt: users.createdAt }
+const cols = { id: users.id, username: users.username, name: users.name, role: users.role, active: users.active, lastLoginAt: users.lastLoginAt, createdAt: users.createdAt }
 
 /** Owner-only user management. Accounts are deactivated, never deleted, so the audit trail stays meaningful. */
 export async function userRoutes(app: FastifyInstance) {
@@ -20,11 +20,11 @@ export async function userRoutes(app: FastifyInstance) {
   app.post('/users', async (req, reply) => {
     const input = userCreateInput.parse(req.body)
     try {
-      const [row] = await app.db.insert(users).values({ email: input.email, name: input.name, role: input.role, passwordHash: await hashPassword(input.password) }).returning(cols)
-      await audit(app.db, req, { action: 'create', entity: 'user', entityId: row!.id, summary: `Added ${input.role} ${input.email}` })
+      const [row] = await app.db.insert(users).values({ username: input.username, name: input.name, role: input.role, passwordHash: await hashPassword(input.password) }).returning(cols)
+      await audit(app.db, req, { action: 'create', entity: 'user', entityId: row!.id, summary: `Added ${input.role} ${input.username}` })
       return reply.status(201).send(row)
     } catch (e) {
-      rethrowUnique(e, 'email', 'A user with this email already exists')
+      rethrowUnique(e, 'username', 'That ID is already taken')
     }
   })
 
@@ -45,7 +45,7 @@ export async function userRoutes(app: FastifyInstance) {
       .where(eq(users.id, id))
       .returning(cols)
     if (!input.active || input.password) await app.db.delete(sessions).where(eq(sessions.userId, id))
-    await audit(app.db, req, { action: 'update', entity: 'user', entityId: id, summary: `Updated ${existing.email}` })
+    await audit(app.db, req, { action: 'update', entity: 'user', entityId: id, summary: `Updated ${existing.username}` })
     return row
   })
 }

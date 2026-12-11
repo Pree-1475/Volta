@@ -8,7 +8,7 @@ interface Entry { action: 'create' | 'update' | 'delete' | 'publish' | 'restore'
 export async function audit(db: Executor, req: FastifyRequest, e: Entry) {
   await db.insert(auditLog).values({
     userId: req.user?.id ?? null,
-    userEmail: req.user?.email ?? '',
+    username: req.user?.username ?? '',
     action: e.action,
     entity: e.entity,
     entityId: e.entityId ?? '',

@@ -1,6 +1,6 @@
 # Volta CMS — Owner Walkthrough
 
-1. **Sign in** at `/admin/` with your owner email and password.
+1. **Sign in** at `/admin/` with your sign-in ID and password.
 2. **Create a product**: Go to **Products → + New Product**, enter name, slug, category, description, variants (price in ₹), and add photos from the Media Library, then click **Save Product**.
 3. **Add to a collection**: Open **Collections** to view manual or smart collections.
 4. **Edit the homepage**: Go to **Pages → Home → Edit**.

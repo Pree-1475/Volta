@@ -49,7 +49,7 @@ gcloud run jobs deploy volta-seed --project volta-517412 --region us-east4 \
   --image us-east4-docker.pkg.dev/volta-517412/volta/app:latest \
   --service-account volta-run@volta-517412.iam.gserviceaccount.com \
   --command node --args apps/api/dist/seed.js \
-  --set-env-vars NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_BUCKET=volta-517412-media,PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/volta-517412-media,SEED_ADMIN_EMAIL=<OWNER_EMAIL> \
+  --set-env-vars NODE_ENV=production,STORAGE_DRIVER=gcs,GCS_BUCKET=volta-517412-media,PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/volta-517412-media,SEED_ADMIN_USERNAME=<OWNER_ID> \
   --set-secrets DATABASE_URL=volta-db-direct-url:latest,SESSION_SECRET=volta-session-secret:latest,SEED_ADMIN_PASSWORD=volta-seed-password:latest \
   --max-retries 0 --execute-now --wait
 ```

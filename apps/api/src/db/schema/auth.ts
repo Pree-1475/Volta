@@ -3,7 +3,8 @@ import { createdAt, id, updatedAt } from './columns'
 
 export const users = pgTable('users', {
   id: id(),
-  email: text('email').notNull().unique(),
+  /** The ID staff sign in with. */
+  username: text('username').notNull().unique(),
   name: text('name').notNull(),
   role: text('role', { enum: ['owner', 'editor'] }).notNull().default('editor'),
   passwordHash: text('password_hash').notNull(),

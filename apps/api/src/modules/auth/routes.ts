@@ -10,18 +10,18 @@ import { SESSION_COOKIE } from '../../plugins/auth'
 
 const MAX_FAILED = 5
 const LOCK_MINUTES = 15
-// Verified when the email is unknown so response time does not reveal which emails exist.
+// Verified when the ID is unknown so response time does not reveal which IDs exist.
 const DUMMY_HASH = 'scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA==$' + Buffer.alloc(64).toString('base64')
 
-const publicUser = (u: { id: string; email: string; name: string; role: 'owner' | 'editor' }) => ({ id: u.id, email: u.email, name: u.name, role: u.role })
+const publicUser = (u: { id: string; username: string; name: string; role: 'owner' | 'editor' }) => ({ id: u.id, username: u.username, name: u.name, role: u.role })
 
 /** Sign-in. Not behind the auth hook. */
 export async function loginRoutes(app: FastifyInstance) {
   app.post('/auth/login', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const { email, password } = loginInput.parse(req.body)
-    const [user] = await app.db.select().from(users).where(eq(users.email, email)).limit(1)
+    const { username, password } = loginInput.parse(req.body)
+    const [user] = await app.db.select().from(users).where(eq(users.username, username)).limit(1)
     const ok = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH)
-    const invalid = new HttpError(401, 'invalid_credentials', 'Incorrect email or password')
+    const invalid = new HttpError(401, 'invalid_credentials', 'Incorrect ID or password')
 
     if (user?.lockedUntil && user.lockedUntil > new Date()) throw new HttpError(429, 'locked', 'Too many attempts. Try again in a few minutes.')
     if (!user || !user.active || !ok) {
@@ -40,7 +40,7 @@ export async function loginRoutes(app: FastifyInstance) {
     await app.db.delete(sessions).where(lt(sessions.expiresAt, new Date())) // tidy expired sessions
 
     req.user = publicUser(user)
-    await audit(app.db, req, { action: 'login', entity: 'user', entityId: user.id, summary: `${user.email} signed in` })
+    await audit(app.db, req, { action: 'login', entity: 'user', entityId: user.id, summary: `${user.username} signed in` })
     reply.setCookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: app.config.cookieSecure, path: '/', expires: expiresAt })
     return { user: publicUser(user), csrfToken }
   })
@@ -53,7 +53,7 @@ export async function accountRoutes(app: FastifyInstance) {
   app.post('/auth/logout', async (req, reply) => {
     const token = req.cookies[SESSION_COOKIE]
     if (token) await app.db.delete(sessions).where(eq(sessions.id, sha256(token)))
-    await audit(app.db, req, { action: 'logout', entity: 'user', entityId: req.user!.id, summary: `${req.user!.email} signed out` })
+    await audit(app.db, req, { action: 'logout', entity: 'user', entityId: req.user!.id, summary: `${req.user!.username} signed out` })
     reply.clearCookie(SESSION_COOKIE, { path: '/' })
     return reply.status(204).send()
   })
