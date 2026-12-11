@@ -1,13 +1,15 @@
 import AnnouncementBar from './layout/AnnouncementBar.jsx'
 import SiteHeader from './layout/SiteHeader.jsx'
 import MobileDock from './layout/MobileDock.jsx'
-import { announcements, ANNOUNCEMENT_INTERVAL_MS } from '../data/home/announcements.js'
+import { useSite } from '../api/SiteContext.jsx'
 
-// Site-wide top stack: announcement bar + header. The previous floating pill navbar is kept in NavbarLegacy.jsx.
 export default function Navbar() {
+  const { site } = useSite()
+  const messages = site?.announcement?.messages || []
+  const intervalMs = site?.announcement?.intervalMs || 4500
   return (
     <>
-      <AnnouncementBar messages={announcements} intervalMs={ANNOUNCEMENT_INTERVAL_MS} />
+      <AnnouncementBar messages={messages} intervalMs={intervalMs} />
       <SiteHeader />
       <MobileDock />
     </>

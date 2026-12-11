@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gsap } from 'gsap'
-import { inr } from '../products.js'
+const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN')
 import { reducedNow } from '../hooks.js'
 import { useSharedNav } from './SharedTransition.jsx'
 import Img from './Img.jsx'

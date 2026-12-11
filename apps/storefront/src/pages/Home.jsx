@@ -1,33 +1,52 @@
-import ScrollChain from '../components/layout/ScrollChain.jsx'
-import JewelleryBox from '../components/home/jewellery-box/JewelleryBox.jsx'
-import Hero from '../components/home/hero/Hero.jsx'
-import ShopByCategory from '../components/home/shop-by-category/ShopByCategory.jsx'
-import BestSellers from '../components/home/best-sellers/BestSellers.jsx'
-import CollectionShowcase from '../components/home/collection-showcase/CollectionShowcase.jsx'
-import { collections } from '../data/home/collection-showcase.js'
-import TrustBar from '../components/home/trust-bar/TrustBar.jsx'
-import { trustItems } from '../data/home/trust-bar.js'
-import IdolsSection from '../components/home/silver-idols/IdolsSection.jsx'
-import { featuredIdol, archIdols, ALL_IDOLS_HREF, CONTACT_SHADOW, ARCH_IMAGE_FIT } from '../data/home/silver-idols.js'
-import { heroPanels } from '../data/home/hero.js'
-import { categories } from '../data/home/categories.js'
-import { placeholderProducts } from '../data/home/placeholder-products.js'
-import '../components/ui/ui.css'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { usePage } from '../api/client'
+import { BlockRenderer } from '../blocks/BlockRenderer'
+import ScrollChain from '../components/layout/ScrollChain'
+import { getLenis } from '../lenis.js'
 
-// Homepage: Hero, Shop by Category, Best Sellers, Collection Showcase. The previous 10-section homepage is preserved in HomeLegacy.jsx.
-export default function Home() {
+export function Home() {
+  const [params] = useSearchParams()
+  const previewToken = params.get('preview')
+  const isCmsIframe = params.get('cms-preview') === '1'
+  const [liveBlocks, setLiveBlocks] = useState(null)
+  const { data, loading, error } = usePage('home', previewToken)
+  const lenis = getLenis()
+
+  useEffect(() => {
+    if (!isCmsIframe) return
+    const onMsg = (e) => {
+      if (e.data?.type === 'volta-preview' && Array.isArray(e.data.blocks)) {
+        setLiveBlocks(e.data.blocks)
+      }
+    }
+    window.addEventListener('message', onMsg)
+    return () => window.removeEventListener('message', onMsg)
+  }, [isCmsIframe])
+
+  const blocks = liveBlocks ?? data?.blocks ?? []
+
+  useEffect(() => {
+    if (!blocks.length) return
+    const t = setTimeout(() => {
+      ScrollTrigger.refresh()
+      lenis?.resize?.()
+    }, 60)
+    return () => clearTimeout(t)
+  }, [blocks, lenis])
+
+  if (loading && !liveBlocks) {
+    return <div style={{ minHeight: '100vh', background: 'var(--color-surface, #f8f6f2)' }} aria-busy="true" />
+  }
+  if (error && !liveBlocks) {
+    return <div style={{ padding: 64, textAlign: 'center' }}>Unable to load page.</div>
+  }
+
   return (
-    <main id="main" tabIndex={-1} className="outline-none" style={{ background: 'var(--color-surface-page)' }}>
-      <ScrollChain />
-      <div style={{ position: 'relative' }}>
-        <Hero panels={heroPanels} />
-      </div>
-      <ShopByCategory categories={categories} />
-      <BestSellers products={placeholderProducts} />
-      <TrustBar items={trustItems} />
-      <IdolsSection featured={featuredIdol} idols={archIdols} allHref={ALL_IDOLS_HREF} contactShadow={CONTACT_SHADOW} imageFit={ARCH_IMAGE_FIT} />
-      <CollectionShowcase collections={collections} />
-      <JewelleryBox />
-    </main>
+    <>
+      <ScrollChain pendant="bolt" />
+      <BlockRenderer blocks={blocks} />
+    </>
   )
 }

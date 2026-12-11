@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { ROUTES } from '../../constants/routes.js'
-import { SearchIcon, HeartIcon, BagIcon } from '../ui/icons.jsx'
+import { useSite } from '../../api/SiteContext.jsx'
+import { SearchIcon } from '../ui/icons.jsx'
 import './SiteHeader.css'
 
-// Nav links are placeholders until those pages exist.
-const links = [
+const defaultLinks = [
   { label: 'Home', href: '/', end: true },
-  { label: 'Shop', href: ROUTES.collections },
-  { label: 'Silver Idols', href: ROUTES.collection('silver-god-idols') },
-  { label: 'Contact Us', href: ROUTES.contact },
+  { label: 'Shop', href: '/collections' },
+  { label: 'Silver Idols', href: '/collections/silver-god-idols' },
+  { label: 'Contact Us', href: '/contact' },
 ]
 
 const Svg = ({ children, size = 16 }) => (
@@ -21,11 +20,15 @@ const UserIcon = () => <Svg size={18}><circle cx="12" cy="8" r="4" /><path d="M4
 const MenuIcon = ({ open }) => <Svg size={20}>{open ? <path d="M5 5l14 14M19 5 5 19" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</Svg>
 
 /** Header: help/phone left, wordmark centre, search + account/wishlist/bag right, centred link row below. */
-export default function SiteHeader({ wishlistCount = 0, bagCount = 0 }) {
+export default function SiteHeader() {
+  const { site } = useSite()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
+  const links = site?.header?.links?.length ? site.header.links : defaultLinks
+  const wordmark = site?.header?.wordmark || 'VOLTA'
+  const searchPlaceholder = site?.header?.searchPlaceholder || 'Search .....'
 
   useEffect(() => { setOpen(false) }, [pathname])
   useEffect(() => {
@@ -37,7 +40,7 @@ export default function SiteHeader({ wishlistCount = 0, bagCount = 0 }) {
 
   const onSearch = (e) => {
     e.preventDefault()
-    if (q.trim()) navigate(`${ROUTES.search}?q=${encodeURIComponent(q.trim())}`)
+    if (q.trim()) navigate(`/search?q=${encodeURIComponent(q.trim())}`)
   }
   // hash links (e.g. /#contact) never show as the active page
   const cls = (l) => ({ isActive }) => (isActive && !l.href.includes('#') ? 'is-active' : undefined)
@@ -47,23 +50,16 @@ export default function SiteHeader({ wishlistCount = 0, bagCount = 0 }) {
       <div className="site-header__top">
         <div className="site-header__left">
           <button type="button" className="sh-menu" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="site-menu" onClick={() => setOpen((o) => !o)}><MenuIcon open={open} /></button>
-          <Link to={ROUTES.help} className="sh-gold" aria-label="Help"><HelpIcon /></Link>
-          <Link to={ROUTES.contact} className="sh-gold" aria-label="Contact us"><PhoneIcon /></Link>
+          <Link to="/contact" className="sh-gold" aria-label="Help"><HelpIcon /></Link>
+          <Link to="/contact" className="sh-gold" aria-label="Contact us"><PhoneIcon /></Link>
         </div>
-        <Link to="/" className="site-header__logo" aria-label="Volta home">VOLTA</Link>
+        <Link to="/" className="site-header__logo" aria-label="Volta home">{wordmark}</Link>
         <div className="site-header__right">
           <form className="sh-search" role="search" onSubmit={onSearch}>
-            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ....." aria-label="Search products" />
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} aria-label="Search products" />
             <button type="submit" className="sh-search__btn" aria-label="Search"><SearchIcon size={15} /></button>
           </form>
-          <Link to={ROUTES.contact} className="sh-gold sh-contact-m" aria-label="Contact us"><PhoneIcon /></Link>
-          <Link to="/account" className="sh-round" aria-label="Account"><UserIcon /></Link>
-          <Link to={ROUTES.wishlist} className="sh-round" aria-label={wishlistCount ? `Wishlist, ${wishlistCount} items` : 'Wishlist'}>
-            <HeartIcon size={17} strokeWidth={1.5} />{wishlistCount > 0 && <span className="sh-badge" aria-hidden="true" />}
-          </Link>
-          <Link to={ROUTES.bag} className="sh-round" aria-label={bagCount ? `Bag, ${bagCount} items` : 'Bag'}>
-            <BagIcon size={18} />{bagCount > 0 && <span className="sh-badge" aria-hidden="true" />}
-          </Link>
+          <Link to="/contact" className="sh-gold sh-contact-m" aria-label="Contact us"><PhoneIcon /></Link>
         </div>
       </div>
       <nav className="site-header__nav" aria-label="Primary">

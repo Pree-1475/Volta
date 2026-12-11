@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import Lenis from 'lenis'
 import { MotionConfig } from 'framer-motion'
 import { gsap } from 'gsap'
@@ -9,9 +9,13 @@ import Footer from './components/Footer.jsx'
 import Preloader from './components/Preloader.jsx'
 import RouteCurtain from './components/RouteCurtain.jsx'
 import { SharedTransition } from './components/SharedTransition.jsx'
-import Home from './pages/Home.jsx'
+import { SiteProvider, useSite } from './api/SiteContext.jsx'
+import { Home } from './pages/Home.jsx'
 import Collections from './pages/Collections.jsx'
 import Product from './pages/Product.jsx'
+import { Search } from './pages/Search.jsx'
+import { ContentPage } from './pages/ContentPage.jsx'
+import { NotFound } from './pages/NotFound.jsx'
 import { setLenis, getLenis } from './lenis.js'
 import { reducedNow } from './hooks.js'
 
@@ -44,6 +48,25 @@ function ScrollManager() {
   return null
 }
 
+function AppRoutes() {
+  const { site } = useSite()
+  const { pathname } = useLocation()
+  const redir = site?.redirects?.find((r) => r.from === pathname)
+  if (redir) return <Navigate to={redir.to} replace />
+
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/collections" element={<Collections />} />
+      <Route path="/collections/:slug" element={<Collections />} />
+      <Route path="/product/:slug" element={<Product />} />
+      <Route path="/search" element={<Search />} />
+      <Route path="/:pageSlug" element={<ContentPage />} />
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}
+
 export default function App() {
   useEffect(() => {
     if (reducedNow()) return
@@ -72,23 +95,19 @@ export default function App() {
   }, [])
 
   return (
-    <MotionConfig reducedMotion="user">
-    <SharedTransition>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:text-ivory">Skip to content</a>
-      <Preloader />
-      <div className="grain" aria-hidden />
-      <Navbar />
-      <ScrollManager />
-      <RouteCurtain />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/collections" element={<Collections />} />
-        <Route path="/collections/:slug" element={<Collections />} />
-        <Route path="/product/:id" element={<Product />} />
-        <Route path="*" element={<Home />} />
-      </Routes>
-      <Footer />
-    </SharedTransition>
-    </MotionConfig>
+    <SiteProvider>
+      <MotionConfig reducedMotion="user">
+      <SharedTransition>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[130] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:text-ivory">Skip to content</a>
+        <Preloader />
+        <div className="grain" aria-hidden />
+        <Navbar />
+        <ScrollManager />
+        <RouteCurtain />
+        <AppRoutes />
+        <Footer />
+      </SharedTransition>
+      </MotionConfig>
+    </SiteProvider>
   )
 }

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import DockSheet from './DockSheet.jsx'
-import { ROUTES } from '../../constants/routes.js'
-import { categories } from '../../data/home/categories.js'
-import { SearchIcon, HeartIcon, BagIcon } from '../ui/icons.jsx'
+import { useSite } from '../../api/SiteContext.jsx'
+import { SearchIcon } from '../ui/icons.jsx'
 import './MobileDock.css'
 
 const Svg = ({ children }) => (
@@ -13,7 +12,9 @@ const HomeIcon = () => <Svg><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" /></Svg>
 const ShopIcon = () => <Svg><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></Svg>
 
 /** Mobile-only floating bottom bar (below 900px). Counts show a dot only when real counts are passed in. */
-export default function MobileDock({ wishlistCount = 0, bagCount = 0 }) {
+export default function MobileDock() {
+  const { site } = useSite()
+  const categories = site?.categories || []
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [sheet, setSheet] = useState(null) // 'shop' | 'search' | null
@@ -32,7 +33,7 @@ export default function MobileDock({ wishlistCount = 0, bagCount = 0 }) {
     return () => window.removeEventListener('scroll', check)
   }, [shown])
 
-  const onSearch = (e) => { e.preventDefault(); if (q.trim()) { navigate(`${ROUTES.search}?q=${encodeURIComponent(q.trim())}`); setQ('') } }
+  const onSearch = (e) => { e.preventDefault(); if (q.trim()) { navigate(`/search?q=${encodeURIComponent(q.trim())}`); setQ('') } }
   const cls = ({ isActive }) => `dock__item${isActive ? ' is-active' : ''}`
 
   return (
@@ -41,21 +42,15 @@ export default function MobileDock({ wishlistCount = 0, bagCount = 0 }) {
         <NavLink to="/" end className={cls}><HomeIcon /><span>Home</span></NavLink>
         <button type="button" className={`dock__item${sheet === 'shop' ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={sheet === 'shop'} onClick={() => setSheet('shop')}><ShopIcon /><span>Shop</span></button>
         <button type="button" className="dock__search" aria-label="Search" aria-haspopup="dialog" aria-expanded={sheet === 'search'} onClick={() => setSheet('search')}><SearchIcon size={22} /></button>
-        <NavLink to={ROUTES.wishlist} className={cls} aria-label={wishlistCount ? `Wishlist, ${wishlistCount} items` : 'Wishlist'}>
-          <span className="dock__icon"><HeartIcon size={22} strokeWidth={1.5} />{wishlistCount > 0 && <i className="dock__dot" aria-hidden="true" />}</span><span>Wishlist</span>
-        </NavLink>
-        <NavLink to={ROUTES.bag} className={cls} aria-label={bagCount ? `Bag, ${bagCount} items` : 'Bag'}>
-          <span className="dock__icon"><BagIcon size={22} />{bagCount > 0 && <i className="dock__dot" aria-hidden="true" />}</span><span>Bag</span>
-        </NavLink>
       </nav>
 
       <DockSheet open={sheet === 'shop'} title="Shop" onClose={close}>
         <ul className="dock-cats" role="list">
           {categories.map((c) => (
-            <li key={c.slug}><Link to={c.href}><span className="dock-cats__img"><img src={c.image.src} alt="" width="300" height="400" loading="lazy" decoding="async" /></span><span>{c.label}</span></Link></li>
+            <li key={c.slug}><Link to={c.href}><span className="dock-cats__img">{c.image?.src && <img src={c.image.src} alt="" width="300" height="400" loading="lazy" decoding="async" />}</span><span>{c.name}</span></Link></li>
           ))}
         </ul>
-        <Link to={ROUTES.collections} className="dock-sheet__all">View all collections</Link>
+        <Link to="/collections" className="dock-sheet__all">View all collections</Link>
       </DockSheet>
 
       <DockSheet open={sheet === 'search'} title="Search" onClose={close}>
