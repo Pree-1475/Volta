@@ -28,15 +28,20 @@ gcloud storage buckets add-iam-policy-binding gs://$P-media --member=serviceAcco
 ```
 
 ## Every release
-1. Build and test the image (Cloud Build; it only pushes to the registry, it never deploys):
-   ```bash
-   gcloud builds submit --config infra/cloudbuild.yaml --region us-east4 --project volta-517412 .
-   ```
-2. Migrate the database and deploy (runs as you, with your gcloud login):
-   ```bash
-   PROJECT=volta-517412 BUCKET=volta-517412-media SITE_URL=https://<your-address> infra/release.sh
-   ```
-`SITE_URL` must be the public address people use (it drives sitemaps and canonical links). Re-run step 2 when it changes.
+Merge to `main` on GitHub. `.github/workflows/ci-cd.yml` then typechecks, tests and builds; if that passes it builds the
+image (tagged with the commit), runs the migration job and deploys. Pull requests run the same checks but never deploy.
+Watch it under the repository's **Actions** tab. To roll back, revert the commit on `main`.
+
+GitHub holds no password or key. It signs in as `volta-deploy@volta-517412.iam.gserviceaccount.com` through Workload
+Identity Federation (pool `github`), and Google only accepts that from the `main` branch of `Pree-1475/Volta`.
+The deploy account may deploy Cloud Run, push to the `volta` image repository and run as `volta-run`; nothing else.
+
+`SITE_URL` (in the workflow) must be the public address people use (it drives sitemaps and canonical links). Change it
+there when a custom domain is mapped.
+
+In an emergency you can still release by hand from a machine that is signed in to gcloud:
+`PROJECT=volta-517412 BUCKET=volta-517412-media SITE_URL=https://<your-address> TAG=<image tag> infra/release.sh`
+(the image must already be in the registry).
 
 ## First owner and starter content (once)
 Already done for the first owner. To create the owner and starter content on a new database, run this once (safe to re-run), then delete the job and the secret. Pick a strong first password; change it

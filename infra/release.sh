@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Releases the latest built image: applies database migrations, then deploys the service.
+# Releases a built image (default tag: latest): applies database migrations, then deploys the service.
 # Run it as the person releasing (it uses your gcloud login):
 #   PROJECT=volta-517412 BUCKET=volta-517412-media SITE_URL=https://example.com infra/release.sh
 set -euo pipefail

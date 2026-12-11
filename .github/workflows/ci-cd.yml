@@ -1,0 +1,55 @@
+# Pull requests and every push to main: typecheck, test, build.
+# A push to main that passes also migrates the database and deploys to Cloud Run.
+name: CI and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # One release at a time; a newer push waits instead of racing a migration.
+    concurrency: { group: deploy, cancel-in-progress: false }
+    permissions:
+      contents: read
+      id-token: write # lets GitHub prove to Google who is deploying; no stored key exists
+    env:
+      PROJECT: volta-517412
+      REGION: us-east4
+      BUCKET: volta-517412-media
+      SITE_URL: https://volta-854079903237.us-east4.run.app # change to the real domain once it is mapped
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/854079903237/locations/global/workloadIdentityPools/github/providers/github
+          service_account: volta-deploy@volta-517412.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          IMAGE="$REGION-docker.pkg.dev/$PROJECT/volta/app"
+          docker build -f infra/Dockerfile -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:latest" .
+          docker push --all-tags "$IMAGE"
+      - name: Migrate the database and deploy
+        run: TAG="$GITHUB_SHA" infra/release.sh
