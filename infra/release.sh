@@ -11,8 +11,8 @@ SA="volta-run@${PROJECT}.iam.gserviceaccount.com"
 
 echo "Migrating the database..."
 gcloud run jobs deploy volta-migrate --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
-  --service-account "$SA" --command node --args apps/api/dist/migrate.js \
-  --set-secrets DATABASE_URL=volta-db-direct-url:latest --max-retries 0 --execute-now --wait
+  --service-account "$SA" --command node --args apps/api/dist/migrate.js --set-env-vars NODE_ENV=production \
+  --set-secrets DATABASE_URL=volta-db-direct-url:latest,SESSION_SECRET=volta-session-secret:latest --max-retries 0 --execute-now --wait
 
 echo "Deploying the service..."
 gcloud run deploy volta --project "$PROJECT" --region "$REGION" --image "$IMAGE" \

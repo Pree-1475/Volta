@@ -39,8 +39,8 @@ gcloud storage buckets add-iam-policy-binding gs://$P-media --member=serviceAcco
 `SITE_URL` must be the public address people use (it drives sitemaps and canonical links). Re-run step 2 when it changes.
 
 ## First owner and starter content (once)
-Creates the owner account plus the starter catalogue and pages. Safe to re-run. Pick a strong first password; change it
-under **Account** after signing in, then delete the job and the secret.
+Already done for the first owner. To create the owner and starter content on a new database, run this once (safe to re-run), then delete the job and the secret. Pick a strong first password; change it
+under **Account** after signing in.
 ```bash
 printf '%s' '<FIRST_PASSWORD>' | gcloud secrets create volta-seed-password --data-file=- --project volta-517412
 gcloud secrets add-iam-policy-binding volta-seed-password --project volta-517412 \
