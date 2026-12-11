@@ -1,29 +1,58 @@
+# Test, build the image, migrate the database, then deploy. Set the substitutions on the trigger
+# (see infra/deploy.md); _REGION, _BUCKET and _SITE_URL have no useful defaults.
 steps:
-  - name: 'node:22-slim'
-    entrypoint: 'bash'
+  - id: test
+    name: node:22-slim
+    entrypoint: bash
+    args: ['-c', 'npm ci && npm run typecheck && npm test && npm run build']
+
+  - id: image
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-f', 'infra/Dockerfile', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA', '.']
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA']
+
+  # Migrations run before the new version takes traffic, over Neon's direct (non-pooled) connection.
+  - id: migrate
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
     args:
-      - '-c'
-      - |
-        npm ci
-        npm run typecheck
-        npm test
-        npm run build
-  - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '-f', 'infra/Dockerfile', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA', '.']
-  - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA']
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: 'gcloud'
+      - run
+      - jobs
+      - deploy
+      - volta-migrate
+      - --region=${_REGION}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA
+      - --service-account=volta-run@$PROJECT_ID.iam.gserviceaccount.com
+      - --command=node
+      - --args=apps/api/dist/migrate.js
+      - --set-secrets=DATABASE_URL=volta-db-direct-url:latest
+      - --max-retries=0
+      - --execute-now
+      - --wait
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
     args:
-      - 'run'
-      - 'deploy'
-      - 'volta-cms'
-      - '--image=${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA'
-      - '--region=${_REGION}'
-      - '--min-instances=1'
-      - '--concurrency=80'
-      - '--allow-unauthenticated'
+      - run
+      - deploy
+      - volta
+      - --region=${_REGION}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA
+      - --service-account=volta-run@$PROJECT_ID.iam.gserviceaccount.com
+      - --allow-unauthenticated
+      - --min-instances=1
+      - --concurrency=80
+      - --set-env-vars=STORAGE_DRIVER=gcs,GCS_BUCKET=${_BUCKET},PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/${_BUCKET},SITE_URL=${_SITE_URL},DB_POOL_MAX=5
+      - --set-secrets=DATABASE_URL=volta-db-pooled-url:latest,SESSION_SECRET=volta-session-secret:latest
+
 substitutions:
   _REGION: asia-south1
+  _BUCKET: ''
+  _SITE_URL: ''
+
 images:
-  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/api:$COMMIT_SHA'
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/volta/app:$COMMIT_SHA

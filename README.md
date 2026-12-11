@@ -1,20 +1,28 @@
-# Volta — Storefront & CMS
+# Volta — storefront, API and admin
 
-Monorepo for Volta's 18K gold-plated jewellery & pure silver god idols storefront, API, and admin panel.
+Monorepo for the Volta store (18K gold-plated jewellery and pure silver god idols).
 
-## Quick Start (Local Development)
+| Folder | What it is |
+| --- | --- |
+| `apps/storefront` | The shop visitors see (React + Vite). Every page is built from CMS content. |
+| `apps/admin` | The admin panel at `/admin/` (React + Vite + TypeScript): products, pages, media, site settings. |
+| `apps/api` | Fastify + Drizzle API. Serves `/api/*`, the media files, and both apps in production. |
+| `packages/shared` | Zod schemas shared by all three: the single source of truth for content shapes. |
+| `docs/cms` | Design notes, decisions and the owner walkthrough. |
+| `infra` | Dockerfile, Cloud Build config and the deployment runbook. |
 
+## Run it locally
 ```bash
 npm install
-npm run dev:db -w @volta/api          # Terminal 1: local PGlite Postgres on :54329
-npm run db:migrate && npm run db:seed # Terminal 2: apply migrations & seed 19 products + pages
-npm run dev:api                       # Terminal 2: Fastify API on :8080
-npm run dev -w @volta/storefront      # Terminal 3: Storefront on :5173
-npm run dev -w @volta/admin           # Terminal 4: Admin on :5174 (/admin/)
+npm run dev                  # starts the local database, API (:8080), shop (:5173) and admin (:5174/admin/)
+npm run db:migrate           # in a second terminal, the first time: create the tables...
+npm run db:seed              # ...and add the starter catalogue and pages. Owner: owner@volta.in / volta-dev-admin
+```
+(`npm run setup` does install, migrate and seed in one go once the database is running.)
+
+## Checks
+```bash
+npm run typecheck && npm test && npm run build
 ```
 
-## Workspaces
-- `packages/shared`: Zod schemas, block registry, `FieldSpec` definitions, currency helpers.
-- `apps/api`: Fastify 5 + Drizzle ORM + sharp media pipeline + static/SEO serving.
-- `apps/storefront`: React 18 + Vite storefront reading from `/api/public/*`.
-- `apps/admin`: React 18 + Vite + TypeScript editorial admin panel at `/admin/`.
+Deploying to Google Cloud Run + Neon: [infra/deploy.md](infra/deploy.md). Day-to-day use of the admin: [owner walkthrough](docs/cms/owner-walkthrough.md).

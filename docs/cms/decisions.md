@@ -10,5 +10,10 @@
 8. **Prices are integer paise in DB**; admin forms and public API use rupees (`toPaise`/`toRupees`).
 9. **Admin list endpoints** use `limit/offset` + `total`.
 10. **Smart collections** evaluate rules in `getActiveProductsForCollection`.
-11. **Storefront Tailwind vs `tokens.css`**: unifying `Product.jsx` and `Footer.jsx` Tailwind styles with `tokens.css` is deferred as out of scope.
+11. **Storefront styling**: the home/shop sections use `tokens.css` and plain CSS; the product page and footer keep their original Tailwind markup. Both read the same design tokens, so they look like one site. (`tokens.css` had a stray character on its first line, so none of its variables applied before this branch; fixing it is what makes the storefront match the intended design.)
 12. **Owner claims to confirm**: "Free shipping across India", "30-day returns", and hallmarking copy are seeded from the existing storefront and must be confirmed by the owner before launch.
+13. **The API is bundled for production** (`tsup`, `@volta/shared` compiled in) into `dist/server.js`, `dist/migrate.js` and `dist/seed.js`. The image runs plain `node`; migrations and the first-owner seed run as Cloud Run jobs from the same image (see `infra/deploy.md`).
+14. **Photos are public files in a bucket** served from `storage.googleapis.com/<bucket>`; the API only writes them. The site's content-security policy allows that one host and nothing else third-party.
+15. **The 3D lighting map is self-hosted** (`apps/storefront/public/hdri/studio_small_03_1k.hdr`, CC0, Poly Haven via `pmndrs/drei-assets`), because the default loads from a CDN that the policy blocks.
+16. **Enquiry mode only.** `settings.commerce.mode` has a `shop` value in the schema but there is no cart or checkout yet; product pages show "Enquire on WhatsApp" (hidden until a WhatsApp number is set) and cards show no cart or wishlist buttons.
+17. **"Complete the look" = pieces from other categories; "You may also like" = the same category first.** Simple, automatic rule; there is no per-product curation yet.

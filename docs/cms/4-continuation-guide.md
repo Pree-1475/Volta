@@ -161,7 +161,7 @@ Output shapes are the contract with the storefront; keep them stable.
 `ProductDetail` = summary + `description, material, purity, variants:[{id,label,sku,price,compareAt,weightG,heightIn,inStock}], optionGroups (from category), careText, certificateText, seo`.
 Avoid N+1 queries: load variants/media/ratings for a page of products with `inArray` batches.
 
-### 6.3 Seed (`src/db/seed/index.ts`, `npm run db:seed`, idempotent)
+### 6.3 Seed (`src/db/seed/`, run with `npm run db:seed`, idempotent)
 Reads the **existing storefront data from git history of this branch** (`apps/storefront/src/products.js`, `data/home/*`,
 `data/collections.js`, `constants/routes.js`, `public/photos/CREDITS.md`) and local images, and builds a complete working site.
 Move `apps/storefront/public/photos/**` to `apps/api/seed-assets/photos/**` (`git mv`) and import each used file through
