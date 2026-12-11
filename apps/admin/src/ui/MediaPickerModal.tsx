@@ -1,15 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '../api/client'
-
-export interface MediaItem {
-  id: string
-  filename: string
-  altDefault: string
-  width: number
-  height: number
-  src: string
-}
+import { fetchMedia, uploadMedia, type MediaItem } from './media'
 
 interface Props {
   open: boolean
@@ -21,9 +12,10 @@ export function MediaPickerModal({ open, onClose, onSelect }: Props) {
   const qc = useQueryClient()
   const [q, setQ] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
   const { data } = useQuery({
     queryKey: ['media', q],
-    queryFn: () => api<{ items: MediaItem[] }>(`/media?q=${encodeURIComponent(q)}&limit=60`),
+    queryFn: () => fetchMedia(q, 60),
     enabled: open,
   })
 
@@ -33,13 +25,14 @@ export function MediaPickerModal({ open, onClose, onSelect }: Props) {
     const file = files?.[0]
     if (!file) return
     setUploading(true)
+    setError('')
     try {
-      const fd = new FormData()
-      fd.append('file', file)
-      const created = await api<MediaItem>('/media', { method: 'POST', body: fd })
+      const created = await uploadMedia(file)
       await qc.invalidateQueries({ queryKey: ['media'] })
       onSelect(created)
       onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Upload failed')
     } finally {
       setUploading(false)
     }
@@ -62,9 +55,10 @@ export function MediaPickerModal({ open, onClose, onSelect }: Props) {
           />
           <label className="adm-btn adm-btn--primary" style={{ flexShrink: 0 }}>
             {uploading ? 'Uploading...' : 'Upload Image'}
-            <input type="file" accept="image/*" hidden onChange={(e) => onUpload(e.target.files)} disabled={uploading} />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => onUpload(e.target.files)} disabled={uploading} />
           </label>
         </div>
+        {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 12 }}>
           {(data?.items || []).map((m) => (
             <button
@@ -76,7 +70,7 @@ export function MediaPickerModal({ open, onClose, onSelect }: Props) {
               }}
               style={{ border: '1px solid var(--color-hairline)', borderRadius: 6, padding: 4, background: '#fff', cursor: 'pointer', textAlign: 'left' }}
             >
-              <img src={m.src} alt={m.altDefault} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 4 }} />
+              <img src={m.thumbUrl} alt={m.altDefault} style={{ width: '100%', aspectRatio: '1', objectFit: 'cover', borderRadius: 4 }} />
               <div style={{ fontSize: 11, marginTop: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.filename}</div>
             </button>
           ))}

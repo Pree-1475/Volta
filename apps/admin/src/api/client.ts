@@ -24,7 +24,8 @@ export class ApiClientError extends Error {
 export async function api<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const method = (init.method || 'GET').toUpperCase()
   const headers: Record<string, string> = { ...(init.headers as Record<string, string> | undefined) }
-  if (!(init.body instanceof FormData) && !headers['Content-Type']) {
+  // Fastify rejects a JSON content type on a request with no body (DELETE, bodiless POST).
+  if (init.body !== undefined && !(init.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json'
   }
   if (method !== 'GET' && method !== 'HEAD' && csrfToken) {
