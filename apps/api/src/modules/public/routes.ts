@@ -1,0 +1,112 @@
+import type { FastifyInstance } from 'fastify'
+import { eq, isNotNull } from 'drizzle-orm'
+import { z } from 'zod'
+import { categories, collections, pages, products } from '../../db/schema'
+import * as svc from './service'
+
+const slugParam = z.object({ slug: z.string().min(1) })
+const pageQuery = z.object({ preview: z.string().optional() })
+const productsQuery = z.object({
+  category: z.string().optional(),
+  collection: z.string().optional(),
+  q: z.string().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+})
+const searchQuery = z.object({
+  q: z.string().default(''),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).default(0),
+})
+const reviewsQuery = z.object({ product: z.string().optional() })
+
+const CACHE_HEADER = 'public, max-age=60, stale-while-revalidate=300'
+
+export async function publicRoutes(app: FastifyInstance) {
+  app.addHook('onSend', async (req, reply, payload) => {
+    if (req.method === 'GET' && reply.statusCode === 200 && !reply.hasHeader('Cache-Control')) {
+      reply.header('Cache-Control', CACHE_HEADER)
+    }
+    return payload
+  })
+
+  app.get('/site', async () => svc.getSiteBootstrap(app.db, app.storage))
+
+  app.get('/pages/:slug', async (req, reply) => {
+    const { slug } = slugParam.parse(req.params)
+    const { preview } = pageQuery.parse(req.query)
+    if (preview) reply.header('Cache-Control', 'no-store')
+    return svc.getPublicPage(app.db, app.storage, slug, preview, app.config.SESSION_SECRET)
+  })
+
+  app.get('/products', async (req) => {
+    const q = productsQuery.parse(req.query)
+    return svc.listPublicProducts(app.db, app.storage, q)
+  })
+
+  app.get('/products/:slug', async (req) => {
+    const { slug } = slugParam.parse(req.params)
+    return svc.getPublicProduct(app.db, app.storage, slug)
+  })
+
+  app.get('/products/:slug/related', async (req) => {
+    const { slug } = slugParam.parse(req.params)
+    return svc.getRelatedProducts(app.db, app.storage, slug)
+  })
+
+  app.get('/collections', async () => ({ items: await svc.listPublicCollections(app.db, app.storage) }))
+
+  app.get('/collections/:slug', async (req) => {
+    const { slug } = slugParam.parse(req.params)
+    return svc.getPublicCollection(app.db, app.storage, slug)
+  })
+
+  app.get('/categories', async () => ({ items: await svc.listPublicCategories(app.db, app.storage) }))
+
+  app.get('/filters', async () => svc.getPublicFilters(app.db))
+
+  app.get('/search', async (req) => {
+    const q = searchQuery.parse(req.query)
+    return svc.listPublicProducts(app.db, app.storage, { q: q.q, limit: q.limit, offset: q.offset })
+  })
+
+  app.get('/reviews', async (req) => {
+    const { product } = reviewsQuery.parse(req.query)
+    return { items: await svc.listPublicReviews(app.db, product) }
+  })
+
+  app.post('/subscribe', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req) =>
+    svc.subscribeEmail(app.db, req.body),
+  )
+
+  app.post('/pincode-check', async (req) => svc.checkPincode(app.db, req.body))
+}
+
+export async function seoRootRoutes(app: FastifyInstance) {
+  app.get('/robots.txt', async (req, reply) => {
+    const base = `${req.protocol}://${req.hostname}`
+    return reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`)
+  })
+
+  app.get('/sitemap.xml', async (req, reply) => {
+    const base = `${req.protocol}://${req.hostname}`
+    const [activeProds, activeCats, activeCols, pubPages] = await Promise.all([
+      app.db.select({ slug: products.slug }).from(products).where(eq(products.status, 'active')),
+      app.db.select({ slug: categories.slug }).from(categories).where(eq(categories.status, 'active')),
+      app.db.select({ slug: collections.slug }).from(collections).where(eq(collections.status, 'active')),
+      app.db.select({ slug: pages.slug }).from(pages).where(isNotNull(pages.publishedVersionId)),
+    ])
+
+    const urls = [
+      '/',
+      ...pubPages.filter((p) => p.slug !== 'home').map((p) => `/${p.slug}`),
+      ...activeCats.map((c) => `/collections/${c.slug}`),
+      ...activeCols.map((c) => `/collections/${c.slug}`),
+      ...activeProds.map((p) => `/product/${p.slug}`),
+    ]
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+      .map((u) => `  <url><loc>${base}${u}</loc></url>`)
+      .join('\n')}\n</urlset>`
+    return reply.type('application/xml').send(xml)
+  })
+}
