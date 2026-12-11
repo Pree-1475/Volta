@@ -4,7 +4,7 @@ import { blockEnvelope, pageInput, validateBlocks, type Block } from '@volta/sha
 import type { Executor } from '../../db/client'
 type PageInput = z.infer<typeof pageInput>
 import { pageVersions, pages } from '../../db/schema'
-import { resolveBlocks } from '../../lib/catalogue'
+import { resolveBlocks } from '../../lib/resolve-blocks'
 import { HttpError, badRequest, notFound, rethrowUnique } from '../../lib/http'
 import type { Storage } from '../../lib/storage'
 

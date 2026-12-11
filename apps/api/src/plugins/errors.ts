@@ -21,8 +21,4 @@ export function registerErrorHandler(app: FastifyInstance) {
     return reply.status(500).send({ error: { code: 'internal', message: 'Something went wrong' } })
   })
 
-  app.setNotFoundHandler((req, reply) => {
-    if (req.url.startsWith('/api/')) return reply.status(404).send({ error: { code: 'not_found', message: 'No such endpoint' } })
-    return reply.status(404).send('Not found')
-  })
 }

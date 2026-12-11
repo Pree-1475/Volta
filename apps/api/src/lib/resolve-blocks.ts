@@ -1,0 +1,104 @@
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import type { Block } from '@volta/shared'
+import type { Executor } from '../db/client'
+import { categories, collections, products, reviews } from '../db/schema'
+import { collectMediaIds, loadMedia, resolveImageRefs } from '../modules/media/service'
+import { buildProductSummaries, getActiveProductsForCollection, type ProductRow, type ProductSummary } from './catalogue'
+import type { Storage } from './storage'
+
+type Props = Record<string, unknown>
+interface Ctx { db: Executor; storage: Storage }
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+const limitOf = (v: unknown, fallback: number) => (typeof v === 'number' && v > 0 ? Math.min(v, 48) : fallback)
+
+async function summariesFor({ db, storage }: Ctx, rows: ProductRow[]): Promise<ProductSummary[]> {
+  return buildProductSummaries(db, storage, rows)
+}
+
+async function activeProductsByIds(db: Executor, ids: string[]): Promise<ProductRow[]> {
+  if (ids.length === 0) return []
+  const rows = await db.select().from(products).where(and(inArray(products.id, ids), eq(products.status, 'active')))
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  return ids.map((id) => byId.get(id)).filter((r): r is ProductRow => !!r) // keep the editor's order
+}
+
+async function productsOfCollection(db: Executor, slug: string): Promise<ProductRow[]> {
+  const [col] = await db.select().from(collections).where(and(eq(collections.slug, slug), eq(collections.status, 'active'))).limit(1)
+  return col ? getActiveProductsForCollection(db, col) : []
+}
+
+async function productsOfCategory(db: Executor, slug: string): Promise<ProductRow[]> {
+  const [cat] = await db.select({ id: categories.id }).from(categories).where(and(eq(categories.slug, slug), eq(categories.status, 'active'))).limit(1)
+  if (!cat) return []
+  return db.select().from(products).where(and(eq(products.categoryId, cat.id), eq(products.status, 'active'))).orderBy(asc(products.sortOrder))
+}
+
+/** Server-side data a block needs beyond its own props (live products, reviews, ...). */
+const dataResolvers: Record<string, (ctx: Ctx, props: Props) => Promise<unknown>> = {
+  async product_carousel(ctx, props) {
+    const { db } = ctx
+    const source = text(props.sourceType)
+    const rows =
+      source === 'manual' ? await activeProductsByIds(db, list<string>(props.productIds))
+      : source === 'category' ? await productsOfCategory(db, text(props.categorySlug))
+      : await productsOfCollection(db, text(props.collectionSlug))
+    return { products: await summariesFor(ctx, rows.slice(0, limitOf(props.limit, 12))) }
+  },
+
+  async idols_feature(ctx, props) {
+    const items = list<Props>(props.items)
+    const ids = [text(props.featuredProductId), ...items.map((i) => text(i.productId))].filter(Boolean)
+    const byId = new Map((await summariesFor(ctx, await activeProductsByIds(ctx.db, [...new Set(ids)]))).map((s) => [s.id, s]))
+    return {
+      featured: byId.get(text(props.featuredProductId)) ?? null,
+      items: items.map((i) => byId.get(text(i.productId)) ?? null),
+    }
+  },
+
+  async collection_showcase(ctx, props) {
+    const out = []
+    for (const c of list<Props>(props.collections)) {
+      const tabSlugs = list<string>(c.tabCategorySlugs)
+      const cats = tabSlugs.length ? await ctx.db.select({ slug: categories.slug, name: categories.name }).from(categories).where(inArray(categories.slug, tabSlugs)) : []
+      const nameBySlug = new Map(cats.map((x) => [x.slug, x.name]))
+      out.push({
+        products: await summariesFor(ctx, await productsOfCollection(ctx.db, text(c.collectionSlug))),
+        tabs: tabSlugs.filter((s) => nameBySlug.has(s)).map((s) => ({ slug: s, label: nameBySlug.get(s)! })),
+      })
+    }
+    return { collections: out }
+  },
+
+  async reviews({ db }, props) {
+    const rows = await db
+      .select({ id: reviews.id, author: reviews.author, city: reviews.city, rating: reviews.rating, body: reviews.body })
+      .from(reviews)
+      .where(and(eq(reviews.status, 'approved'), eq(reviews.featured, true)))
+      .orderBy(desc(reviews.createdAt))
+      .limit(limitOf(props.limit, 6))
+    return { reviews: rows }
+  },
+}
+
+/** Turns stored blocks into what the storefront renders: images resolved, live data attached, hidden blocks dropped. */
+export async function resolveBlocks(db: Executor, storage: Storage, blocks: Block[], opts: { includeInvisible?: boolean } = {}) {
+  const shown = opts.includeInvisible ? blocks : blocks.filter((b) => b.visible)
+  const media = await loadMedia(db, collectMediaIds(shown.map((b) => b.props)))
+  const ctx = { db, storage }
+
+  return Promise.all(
+    shown.map(async (b) => {
+      const resolver = dataResolvers[b.type]
+      const data = resolver ? await resolver(ctx, b.props) : undefined
+      return {
+        id: b.id,
+        type: b.type,
+        ...(opts.includeInvisible ? { visible: b.visible } : {}),
+        props: resolveImageRefs(b.props, media, storage),
+        ...(data !== undefined ? { data } : {}),
+      }
+    }),
+  )
+}

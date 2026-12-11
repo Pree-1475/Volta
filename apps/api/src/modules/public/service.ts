@@ -15,7 +15,8 @@ import {
   reviews,
   subscribers,
 } from '../../db/schema'
-import { buildProductSummaries, getActiveProductsForCollection, resolveBlocks } from '../../lib/catalogue'
+import { buildProductSummaries, getActiveProductsForCollection } from '../../lib/catalogue'
+import { resolveBlocks } from '../../lib/resolve-blocks'
 import { notFound } from '../../lib/http'
 import type { Storage } from '../../lib/storage'
 import { verifyPreviewToken } from '../../lib/tokens'

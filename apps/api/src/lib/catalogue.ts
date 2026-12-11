@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
-import { toRupees, type Block, type CollectionRule } from '@volta/shared'
+import { and, asc, eq, inArray } from 'drizzle-orm'
+import { toRupees, type CollectionRule } from '@volta/shared'
 import type { Executor } from '../db/client'
 import {
   categories,
@@ -11,7 +11,7 @@ import {
   reviews,
 } from '../db/schema'
 import type { Storage } from './storage'
-import { collectMediaIds, loadMedia, resolveImageRefs, toResolvedImage } from '../modules/media/service'
+import { loadMedia, toResolvedImage } from '../modules/media/service'
 
 export type ResolvedImage = ReturnType<typeof toResolvedImage>
 
@@ -33,7 +33,7 @@ export interface ProductSummary {
   inStock: boolean
 }
 
-type ProductRow = typeof products.$inferSelect
+export type ProductRow = typeof products.$inferSelect
 
 export async function buildProductSummaries(db: Executor, storage: Storage, rows: ProductRow[]): Promise<ProductSummary[]> {
   if (!rows.length) return []
@@ -150,86 +150,4 @@ export async function getActiveProductsForCollection(
     }
     return true
   })
-}
-
-export async function resolveBlocks(
-  db: Executor,
-  storage: Storage,
-  blocks: Block[],
-  opts: { includeInvisible?: boolean } = {},
-) {
-  const visible = opts.includeInvisible ? blocks : blocks.filter((b) => b.visible)
-  const mediaIds = collectMediaIds(visible)
-  const mediaMap = await loadMedia(db, mediaIds)
-
-  const out: Array<{ id: string; type: string; visible?: boolean; props: unknown; data?: unknown }> = []
-
-  for (const b of visible) {
-    const resolvedProps = resolveImageRefs(b.props, mediaMap, storage)
-    let data: unknown = undefined
-
-    if (b.type === 'product_carousel') {
-      const props = b.props as { source?: string; collectionSlug?: string; productIds?: string[]; limit?: number }
-      const limit = props.limit ?? 8
-      let rows: ProductRow[] = []
-      if (props.source === 'collection' && props.collectionSlug) {
-        const [col] = await db.select().from(collections).where(eq(collections.slug, props.collectionSlug)).limit(1)
-        if (col) rows = await getActiveProductsForCollection(db, col)
-      } else if (props.productIds?.length) {
-        const fetched = await db
-          .select()
-          .from(products)
-          .where(and(inArray(products.id, props.productIds), eq(products.status, 'active')))
-        const byId = new Map(fetched.map((r) => [r.id, r]))
-        rows = props.productIds.map((id) => byId.get(id)).filter((r): r is ProductRow => !!r)
-      }
-      data = { products: await buildProductSummaries(db, storage, rows.slice(0, limit)) }
-    } else if (b.type === 'idols_feature') {
-      const props = b.props as { featured?: { productId?: string }; items?: Array<{ productId?: string }> }
-      const pIds = [props.featured?.productId, ...(props.items?.map((i) => i.productId) ?? [])].filter(
-        (x): x is string => !!x,
-      )
-      const rows = pIds.length
-        ? await db.select().from(products).where(and(inArray(products.id, pIds), eq(products.status, 'active')))
-        : []
-      const summaries = await buildProductSummaries(db, storage, rows)
-      const byId = new Map(summaries.map((s) => [s.id, s]))
-      data = {
-        featured: props.featured?.productId ? byId.get(props.featured.productId) ?? null : null,
-        items: (props.items ?? []).map((i) => (i.productId ? byId.get(i.productId) ?? null : null)),
-      }
-    } else if (b.type === 'collection_showcase') {
-      const props = b.props as { collections?: Array<{ collectionSlug?: string }> }
-      const colData = []
-      for (const c of props.collections ?? []) {
-        if (!c.collectionSlug) {
-          colData.push({ products: [] })
-          continue
-        }
-        const [col] = await db.select().from(collections).where(eq(collections.slug, c.collectionSlug)).limit(1)
-        const rows = col ? await getActiveProductsForCollection(db, col) : []
-        colData.push({ products: await buildProductSummaries(db, storage, rows) })
-      }
-      data = { collections: colData }
-    } else if (b.type === 'reviews') {
-      const props = b.props as { limit?: number }
-      const revs = await db
-        .select()
-        .from(reviews)
-        .where(eq(reviews.status, 'approved'))
-        .orderBy(desc(reviews.featured), desc(reviews.createdAt))
-        .limit(props.limit ?? 6)
-      data = { reviews: revs }
-    }
-
-    out.push({
-      id: b.id,
-      type: b.type,
-      ...(opts.includeInvisible ? { visible: b.visible } : {}),
-      props: resolvedProps,
-      ...(data !== undefined ? { data } : {}),
-    })
-  }
-
-  return out
 }

@@ -83,13 +83,13 @@ export async function publicRoutes(app: FastifyInstance) {
 }
 
 export async function seoRootRoutes(app: FastifyInstance) {
-  app.get('/robots.txt', async (req, reply) => {
-    const base = `${req.protocol}://${req.hostname}`
+  app.get('/robots.txt', async (_req, reply) => {
+    const base = app.config.SITE_URL
     return reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`)
   })
 
-  app.get('/sitemap.xml', async (req, reply) => {
-    const base = `${req.protocol}://${req.hostname}`
+  app.get('/sitemap.xml', async (_req, reply) => {
+    const base = app.config.SITE_URL
     const [activeProds, activeCats, activeCols, pubPages] = await Promise.all([
       app.db.select({ slug: products.slug }).from(products).where(eq(products.status, 'active')),
       app.db.select({ slug: categories.slug }).from(categories).where(eq(categories.status, 'active')),
@@ -98,11 +98,13 @@ export async function seoRootRoutes(app: FastifyInstance) {
     ])
 
     const urls = [
-      '/',
-      ...pubPages.filter((p) => p.slug !== 'home').map((p) => `/${p.slug}`),
-      ...activeCats.map((c) => `/collections/${c.slug}`),
-      ...activeCols.map((c) => `/collections/${c.slug}`),
-      ...activeProds.map((p) => `/product/${p.slug}`),
+      ...new Set([
+        '/',
+        ...pubPages.filter((p) => p.slug !== 'home').map((p) => (p.slug === 'collections' ? '/collections' : `/${p.slug}`)),
+        ...activeCats.map((c) => `/collections/${c.slug}`),
+        ...activeCols.map((c) => `/collections/${c.slug}`),
+        ...activeProds.map((p) => `/product/${p.slug}`),
+      ]),
     ]
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map((u) => `  <url><loc>${base}${u}</loc></url>`)

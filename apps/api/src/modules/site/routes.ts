@@ -1,94 +1,100 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import type { FastifyInstance } from 'fastify'
 import fastifyStatic from '@fastify/static'
-import { and, eq } from 'drizzle-orm'
-import { categories, collections, products, redirects } from '../../db/schema'
+import { eq } from 'drizzle-orm'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { redirects } from '../../db/schema'
+import { resolvePageMeta, type PageMeta } from './meta'
 
-function escapeHtml(s: string) {
-  return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-}
+const escapeHtml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
+/** Keeps "</script>" inside editor-supplied text from ending the JSON-LD tag. */
+const safeJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c')
 
-function injectMeta(html: string, meta: { title: string; description: string; url: string; jsonLd?: unknown }) {
-  let out = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`)
-  const extra = [
+function injectMeta(html: string, meta: PageMeta, url: string) {
+  const tags = [
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
-    `<link rel="canonical" href="${escapeHtml(meta.url)}" />`,
+    `<link rel="canonical" href="${escapeHtml(url)}" />`,
     `<meta property="og:title" content="${escapeHtml(meta.title)}" />`,
     `<meta property="og:description" content="${escapeHtml(meta.description)}" />`,
-    meta.jsonLd ? `<script type="application/ld+json">${JSON.stringify(meta.jsonLd)}</script>` : '',
-  ]
-    .filter(Boolean)
-    .join('\n    ')
-  out = out.replace('</head>', `    ${extra}\n  </head>`)
-  return out
+    `<meta property="og:url" content="${escapeHtml(url)}" />`,
+    meta.image ? `<meta property="og:image" content="${escapeHtml(meta.image)}" />` : '',
+    `<script type="application/ld+json">${safeJson(meta.jsonLd)}</script>`,
+  ].filter(Boolean)
+  // The built index.html carries generic title/description/og tags; replace them rather than duplicate.
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`)
+    .replace(/\s*<meta (?:name="description"|property="og:(?:title|description)")[^>]*>/gi, '')
+    .replace('</head>', `    ${tags.join('\n    ')}\n  </head>`)
 }
 
+/** Serves local media, the admin app at /admin, and the storefront's static assets. */
 export async function siteRoutes(app: FastifyInstance) {
-  const adminDir = app.config.ADMIN_DIR
-  const storefrontDir = app.config.STOREFRONT_DIR
+  const { ADMIN_DIR, STOREFRONT_DIR } = app.config
 
-  if (adminDir) {
-    const adminHtml = await fs.readFile(path.join(adminDir, 'index.html'), 'utf8')
+  if (app.storage.localDir) {
     await app.register(fastifyStatic, {
-      root: adminDir,
-      prefix: '/admin/',
+      root: app.storage.localDir,
+      prefix: '/media/',
       decorateReply: false,
-      wildcard: false,
-    })
-    app.get('/admin', async (_, reply) => reply.redirect('/admin/'))
-    app.get('/admin/*', async (req, reply) => {
-      if (req.url.startsWith('/admin/assets/')) return reply.code(404).send({ error: { code: 'not_found', message: 'Asset not found' } })
-      return reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(adminHtml)
+      cacheControl: false, // otherwise the plugin overwrites the Cache-Control set below
+      setHeaders: (res) => res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'),
     })
   }
 
-  if (storefrontDir) {
-    const storefrontHtml = await fs.readFile(path.join(storefrontDir, 'index.html'), 'utf8')
+  if (ADMIN_DIR) {
+    const adminHtml = await fs.readFile(path.join(ADMIN_DIR, 'index.html'), 'utf8')
     await app.register(fastifyStatic, {
-      root: path.join(storefrontDir, 'assets'),
-      prefix: '/assets/',
+      root: path.join(ADMIN_DIR, 'assets'),
+      prefix: '/admin/assets/',
       decorateReply: false,
+      cacheControl: false, // otherwise the plugin overwrites the Cache-Control set below
       setHeaders: (res) => res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'),
     })
+    const serveAdmin = async (_req: FastifyRequest, reply: FastifyReply) => reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(adminHtml)
+    app.get('/admin', async (_req, reply) => reply.redirect('/admin/'))
+    app.get('/admin/', serveAdmin)
+    app.get('/admin/*', serveAdmin)
+  }
 
-    app.setNotFoundHandler(async (req, reply) => {
-      const urlPath = req.url.split('?')[0] || '/'
-      if (urlPath.startsWith('/api/') || urlPath.startsWith('/media/')) {
-        return reply.code(404).send({ error: { code: 'not_found', message: 'Not found' } })
-      }
-
-      const [redir] = await app.db.select().from(redirects).where(eq(redirects.fromPath, urlPath)).limit(1)
-      if (redir) return reply.redirect(redir.toPath, redir.statusCode)
-
-      const base = `${req.protocol}://${req.hostname}`
-      let title = 'Volta — 18K Gold-Plated Jewellery & Pure Silver Idols'
-      let description = 'Shop 18K gold-plated rings, necklaces, bracelets and hallmarked pure silver god idols.'
-      let status = 200
-      let jsonLd: unknown = { '@context': 'https://schema.org', '@type': 'Organization', name: 'Volta', url: base }
-
-      if (urlPath.startsWith('/product/')) {
-        const slug = urlPath.slice('/product/'.length)
-        const [p] = await app.db.select().from(products).where(and(eq(products.slug, slug), eq(products.status, 'active'))).limit(1)
-        if (!p) status = 404
-        else {
-          title = p.seoTitle || `${p.name} — Volta`
-          description = p.seoDescription || p.description.slice(0, 160)
-          jsonLd = { '@context': 'https://schema.org', '@type': 'Product', name: p.name, description }
-        }
-      } else if (urlPath.startsWith('/collections/')) {
-        const slug = urlPath.slice('/collections/'.length)
-        const [cat] = await app.db.select().from(categories).where(and(eq(categories.slug, slug), eq(categories.status, 'active'))).limit(1)
-        const [col] = cat ? [null] : await app.db.select().from(collections).where(and(eq(collections.slug, slug), eq(collections.status, 'active'))).limit(1)
-        if (!cat && !col) status = 404
-        else {
-          title = `${cat?.name || col?.title} — Volta`
-          description = cat?.description || col?.description || description
-        }
-      }
-
-      const html = injectMeta(storefrontHtml, { title, description, url: `${base}${urlPath}`, jsonLd })
-      return reply.code(status).type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(html)
+  if (STOREFRONT_DIR) {
+    // Every file of the build (hashed /assets, plus anything from the storefront's public/ folder). index.html is
+    // excluded because it is served through the 404 handler below, with the page's SEO tags added.
+    await app.register(fastifyStatic, {
+      root: STOREFRONT_DIR,
+      prefix: '/',
+      wildcard: false,
+      index: false,
+      globIgnore: ['**/index.html'],
+      decorateReply: false,
+      cacheControl: false, // otherwise the plugin overwrites the Cache-Control set below
+      setHeaders: (res, filePath) =>
+        res.setHeader('Cache-Control', filePath.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600'),
     })
+  }
+}
+
+/**
+ * The one 404 handler. API and media misses get JSON; anything else is a storefront URL: apply
+ * redirects, then serve the SPA with SEO tags, using a real 404 status when the URL matches nothing.
+ */
+export async function createNotFoundHandler(app: FastifyInstance) {
+  const { STOREFRONT_DIR, SITE_URL } = app.config
+  const storefrontHtml = STOREFRONT_DIR ? await fs.readFile(path.join(STOREFRONT_DIR, 'index.html'), 'utf8') : null
+
+  return async (req: FastifyRequest, reply: FastifyReply) => {
+    const urlPath = decodeURIComponent((req.url.split('?')[0] || '/').replace(/(.)\/+$/, '$1'))
+    if (urlPath.startsWith('/api/') || urlPath.startsWith('/media/') || !storefrontHtml || req.method !== 'GET') {
+      return reply.code(404).send({ error: { code: 'not_found', message: 'Not found' } })
+    }
+
+    const [redirect] = await app.db.select().from(redirects).where(eq(redirects.fromPath, urlPath)).limit(1)
+    if (redirect) return reply.redirect(redirect.toPath, redirect.statusCode)
+
+    const meta = await resolvePageMeta(app.db, app.storage, SITE_URL, urlPath)
+    return reply
+      .code(meta.status)
+      .type('text/html; charset=utf-8')
+      .header('Cache-Control', 'no-cache')
+      .send(injectMeta(storefrontHtml, meta, `${SITE_URL}${urlPath === '/' ? '' : urlPath}`))
   }
 }

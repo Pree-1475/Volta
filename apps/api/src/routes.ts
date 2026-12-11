@@ -13,7 +13,7 @@ import { productRoutes } from './modules/products/routes'
 import { publicRoutes, seoRootRoutes } from './modules/public/routes'
 import { redirectRoutes } from './modules/redirects/routes'
 import { reviewRoutes } from './modules/reviews/routes'
-import { siteRoutes } from './modules/site/routes'
+import { createNotFoundHandler, siteRoutes } from './modules/site/routes'
 import { subscriberRoutes } from './modules/subscribers/routes'
 import { userRoutes } from './modules/users/routes'
 
@@ -24,6 +24,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await app.register(seoRootRoutes)
   await app.register(publicRoutes, { prefix: '/api/public' })
   await app.register(siteRoutes)
+  app.setNotFoundHandler(await createNotFoundHandler(app))
 
   await app.register(
     async (admin) => {

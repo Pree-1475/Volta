@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a3a22"/><stop offset=".55" stop-color="#c89a68"/><stop offset="1" stop-color="#f1d3a8"/></linearGradient>
-<radialGradient id="r" cx="35.5%" cy="38%" r="55%"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-<filter id="b"><feGaussianBlur stdDeviation="20"/></filter></defs>
-<rect width="600" height="800" fill="url(#g)"/>
-<g filter="url(#b)" fill="none" stroke="#f1d3a8" stroke-opacity=".35" stroke-width="67"><path d="M-50 496 C 180 360, 330 640, 650 440.00000000000006"/><path d="M-50 656 C 210 528, 360 784, 650 608" stroke="#5a3a22" stroke-opacity=".35"/></g>
-<rect width="600" height="800" fill="url(#r)"/>
-<text x="300" y="772" text-anchor="middle" font-family="sans-serif" font-size="23" letter-spacing="3" fill="#fff" fill-opacity=".45">PLACEHOLDER · MEN</text></svg>

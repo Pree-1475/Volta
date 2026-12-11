@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { z } from 'zod'
 
 const bool = z.enum(['true', 'false']).transform((v) => v === 'true')
@@ -33,5 +34,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const isProd = parsed.NODE_ENV === 'production'
   if (isProd && parsed.SESSION_SECRET.startsWith('dev-only')) throw new Error('SESSION_SECRET must be set in production')
   if (parsed.STORAGE_DRIVER === 'gcs' && !parsed.GCS_BUCKET) throw new Error('GCS_BUCKET is required when STORAGE_DRIVER=gcs')
-  return { ...parsed, isProd, cookieSecure: parsed.COOKIE_SECURE ?? isProd }
+  // Paths are made absolute once here so a relative value in .env cannot break static serving.
+  const abs = (p: string | undefined) => (p ? path.resolve(p) : undefined)
+  return {
+    ...parsed,
+    LOCAL_MEDIA_DIR: path.resolve(parsed.LOCAL_MEDIA_DIR),
+    STOREFRONT_DIR: abs(parsed.STOREFRONT_DIR),
+    ADMIN_DIR: abs(parsed.ADMIN_DIR),
+    SITE_URL: parsed.SITE_URL.replace(/\/$/, ''),
+    isProd,
+    cookieSecure: parsed.COOKIE_SECURE ?? isProd,
+  }
 }
