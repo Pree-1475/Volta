@@ -2,6 +2,9 @@ import { z } from 'zod'
 import { emptyImage, href, imageRef } from './common'
 import type { FieldSpec } from './field-spec'
 
+/** The contact details a new shop starts with. The dashboard reminds the owner until they are replaced. */
+export const PLACEHOLDER_CONTACT = { phone: '+91 98765 43210', whatsapp: '919876543210', email: 'hello@volta.example' } as const
+
 const link = z.object({ label: z.string().trim().min(1).max(60), link: href })
 
 export const headerGlobal = z.object({

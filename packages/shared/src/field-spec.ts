@@ -6,6 +6,8 @@ interface Base {
   key: string
   label: string
   hint?: string
+  /** Share a row with the next "half" field on wide screens. */
+  width?: 'half'
   /** Only show this field when another field of the same object has this value. */
   showIf?: { key: string; equals: string | boolean }
 }

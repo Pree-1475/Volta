@@ -1,4 +1,4 @@
-import { globalSchemas, siteSettings, type GlobalKey } from '@volta/shared'
+import { globalSchemas, PLACEHOLDER_CONTACT, siteSettings, type GlobalKey } from '@volta/shared'
 import type { Executor } from '../client'
 import { globals } from '../schema'
 
@@ -53,7 +53,7 @@ const content: { [K in GlobalKey]: unknown } = {
 const settings = {
   brand: { name: 'Volta', tagline: 'Gold Plated Jewelry & Silver God Idols' },
   // Placeholder contact details so the shop works end to end. Replace them in the admin: Site & Globals → Settings.
-  contact: { phone: '+91 98765 43210', whatsapp: '919876543210', email: 'hello@volta.example', address: '' },
+  contact: { ...PLACEHOLDER_CONTACT, address: '' },
   commerce: { mode: 'enquiry', enquiryMessage: 'Hi, I’m interested in {product} ({price}).' },
   delivery: {
     mode: 'all',

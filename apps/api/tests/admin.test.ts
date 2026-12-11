@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { reviews } from '../src/db/schema'
 import { OWNER, startTestApp, type TestApp } from './helpers'
 
 let t: TestApp
@@ -125,5 +126,31 @@ describe('media', () => {
     const res = await t.admin('DELETE', `/media/${used.id}`)
     expect(res.statusCode).toBe(409)
     expect(res.json().error.message).toMatch(/in use/i)
+  })
+})
+
+describe('reviews', () => {
+  it('cannot be written or edited by the owner, only shown, hidden, featured or deleted', async () => {
+    const body = { author: 'Someone', rating: 5, body: 'Lovely', status: 'approved' }
+    expect((await t.admin('POST', '/reviews', body)).statusCode).toBe(404)
+
+    const [row] = await t.app.db.insert(reviews).values({ author: 'A Customer', rating: 4, body: 'Nice ring', status: 'pending' }).returning()
+    expect((await t.admin('PUT', `/reviews/${row!.id}`, body)).statusCode).toBe(404)
+
+    expect((await t.admin('POST', `/reviews/${row!.id}/approve`)).json().status).toBe('approved')
+    expect((await t.admin('PATCH', `/reviews/${row!.id}`, { featured: true })).json().featured).toBe(true)
+    expect((await t.admin('POST', `/reviews/${row!.id}/reject`)).json()).toMatchObject({ status: 'rejected', body: 'Nice ring' })
+    expect((await t.admin('DELETE', `/reviews/${row!.id}`)).statusCode).toBe(204)
+  })
+})
+
+describe('dashboard checklist', () => {
+  it('asks for real contact details while the placeholders are still there', async () => {
+    const list = (await t.admin('GET', '/dashboard')).json().checklist as Array<{ id: string; done: boolean }>
+    expect(list.find((c) => c.id === 'contact')!.done).toBe(false)
+    const settings = (await t.admin('GET', '/settings')).json()
+    await t.admin('PUT', '/settings', { ...settings, contact: { ...settings.contact, phone: '+91 90000 11111', whatsapp: '919000011111', email: 'shop@realdomain.in' } })
+    const after = (await t.admin('GET', '/dashboard')).json().checklist as Array<{ id: string; done: boolean }>
+    expect(after.find((c) => c.id === 'contact')!.done).toBe(true)
   })
 })

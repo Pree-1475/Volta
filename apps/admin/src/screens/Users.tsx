@@ -37,7 +37,7 @@ export function Users({ currentUsername }: { currentUsername: string }) {
     const isNew = !form.id
     return (
       <div>
-        <PageHeader title={isNew ? 'Add a team member' : `Edit ${form.username}`} lede="Editors can change content. Owners can also manage the team.">
+        <PageHeader title={isNew ? 'Add a team member' : `Edit ${form.username}`} lede="Editors can change content. Owners can also manage the team." back={{ label: 'Users', onClick: () => { setForm(null); setError('') } }}>
           <button type="button" className="adm-btn" onClick={() => { setForm(null); setError('') }}>Cancel</button>
           <button type="button" className="adm-btn adm-btn--primary" onClick={save}>Save</button>
         </PageHeader>

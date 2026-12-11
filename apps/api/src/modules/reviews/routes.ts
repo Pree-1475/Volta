@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { reviewInput } from '@volta/shared'
+import { reviewModerationInput } from '@volta/shared'
 import { audit } from '../../lib/audit'
 import * as svc from './service'
 
@@ -13,32 +13,25 @@ export async function reviewRoutes(app: FastifyInstance) {
     return { items: await svc.listReviews(app.db, status) }
   })
 
-  app.post('/reviews', async (req, reply) => {
-    const input = reviewInput.parse(req.body)
-    const row = await svc.createReview(app.db, input)
-    await audit(app.db, req, { action: 'create', entity: 'review', entityId: row.id, summary: `Created review by ${row.author}` })
-    return reply.status(201).send(row)
-  })
-
-  app.put('/reviews/:id', async (req) => {
+  app.patch('/reviews/:id', async (req) => {
     const { id } = idParam.parse(req.params)
-    const input = reviewInput.parse(req.body)
-    const row = await svc.updateReview(app.db, id, input)
-    await audit(app.db, req, { action: 'update', entity: 'review', entityId: id, summary: `Updated review by ${row.author}` })
+    const { featured } = reviewModerationInput.parse(req.body)
+    const row = await svc.setReviewFeatured(app.db, id, featured)
+    await audit(app.db, req, { action: 'update', entity: 'review', entityId: id, summary: `${featured ? 'Featured' : 'Unfeatured'} review by ${row.author}` })
     return row
   })
 
   app.post('/reviews/:id/approve', async (req) => {
     const { id } = idParam.parse(req.params)
     const row = await svc.setReviewStatus(app.db, id, 'approved')
-    await audit(app.db, req, { action: 'update', entity: 'review', entityId: id, summary: `Approved review by ${row.author}` })
+    await audit(app.db, req, { action: 'update', entity: 'review', entityId: id, summary: `Showed review by ${row.author}` })
     return row
   })
 
   app.post('/reviews/:id/reject', async (req) => {
     const { id } = idParam.parse(req.params)
     const row = await svc.setReviewStatus(app.db, id, 'rejected')
-    await audit(app.db, req, { action: 'update', entity: 'review', entityId: id, summary: `Rejected review by ${row.author}` })
+    await audit(app.db, req, { action: 'update', entity: 'review', entityId: id, summary: `Hid review by ${row.author}` })
     return row
   })
 

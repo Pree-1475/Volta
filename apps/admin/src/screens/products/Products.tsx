@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import { PageHeader } from '../../ui/PageHeader'
 import { useThumbs } from '../../ui/useThumbs'
 import { useToast } from '../../ui/Toast'
+import { useUnsaved } from '../../ui/useUnsaved'
 import { message } from '../Resource'
 import { ProductForm } from './ProductForm'
 import { emptyProduct, type ProductDetail, type ProductRow } from './types'
@@ -19,6 +20,7 @@ export function Products() {
   const [editing, setEditing] = useState<ProductDetail | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const unsaved = useUnsaved(editing, !!editing)
 
   const { data: list, isLoading } = useQuery({
     queryKey: ['products', q, statusFilter],
@@ -101,11 +103,13 @@ export function Products() {
     }
   }
 
+  const leave = () => { if (unsaved.confirmLeave()) { setEditing(null); setError('') } }
+
   if (editing) {
     return (
       <div>
-        <PageHeader title={editing.id ? editing.name || 'Edit product' : 'New product'} lede="Everything shoppers see on this product's page.">
-          <button type="button" className="adm-btn" onClick={() => { setEditing(null); setError('') }}>Cancel</button>
+        <PageHeader title={editing.id ? editing.name || 'Edit product' : 'New product'} lede="Everything shoppers see on this product's page." back={{ label: 'Products', onClick: leave }}>
+          <button type="button" className="adm-btn" onClick={leave}>Cancel</button>
           {editing.id && <button type="button" className="adm-btn adm-btn--danger" disabled={busy} onClick={remove}>Delete</button>}
           <button type="button" className="adm-btn adm-btn--primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save product'}</button>
         </PageHeader>

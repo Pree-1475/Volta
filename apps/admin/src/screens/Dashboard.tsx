@@ -4,6 +4,7 @@ import { api } from '../api/client'
 import { PageHeader } from '../ui/PageHeader'
 
 interface DashboardData {
+  checklist: Array<{ id: string; label: string; done: boolean; to: string }>
   counts: {
     drafts: number
     productsWithoutPhotos: number
@@ -38,8 +39,22 @@ export function Dashboard() {
         <Link to="/products" className="adm-btn adm-btn--primary">+ Add a product</Link>
         <Link to="/media" className="adm-btn">Upload photos</Link>
         <Link to="/pages" className="adm-btn">Edit a page</Link>
-        <a href="/" target="_blank" rel="noopener noreferrer" className="adm-btn">View shop ↗</a>
       </PageHeader>
+      {data.checklist.some((c) => !c.done) && (
+        <section className="adm-card">
+          <h2>Before you launch</h2>
+          <p className="adm-lede">A few things the shop still needs from you.</p>
+          <ul className="adm-checklist">
+            {data.checklist.map((c) => (
+              <li key={c.id}>
+                <span className={`adm-tick${c.done ? ' adm-tick--done' : ''}`} aria-hidden>{c.done ? '✓' : ''}</span>
+                <span className={c.done ? 'adm-done' : undefined}>{c.label}</span>
+                {!c.done && <Link to={c.to} className="adm-btn">Fix this</Link>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="adm-grid">
         {stats.map((s) => (
           <Link key={s.label} to={s.to} className={`adm-stat${s.alert ? ' adm-stat--alert' : ''}`}>

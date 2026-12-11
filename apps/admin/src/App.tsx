@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
-import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api, setCsrfToken, setUnauthorizedHandler } from './api/client'
 import { ToastProvider } from './ui/Toast'
@@ -9,7 +9,8 @@ import { Dashboard } from './screens/Dashboard'
 import { Products } from './screens/products/Products'
 import { Pages } from './screens/Pages'
 import { Site } from './screens/Site'
-import { Categories, Collections, Filters, Redirects, Reviews } from './screens/resources'
+import { Categories, Collections, Filters, Redirects } from './screens/resources'
+import { Reviews } from './screens/Reviews'
 import { MediaLibrary } from './screens/Media'
 import { Audience, AuditLog } from './screens/SystemScreens'
 import { Account } from './screens/Account'
@@ -31,6 +32,24 @@ interface User {
   username: string
   name: string
   role: string
+}
+
+/** Where I am (section path) and who I am (name, sign out). */
+function TopBar({ user, onLogout }: { user: User; onLogout: () => void }) {
+  const { pathname } = useLocation()
+  const here = NAV.flatMap((e) => ('group' in e ? e.items.map((i) => ({ ...i, group: e.group })) : [{ ...e, group: '' }])).find((i) => (i.to === '/' ? pathname === '/' : pathname.startsWith(i.to)))
+  return (
+    <header className="adm-topbar">
+      <div className="adm-crumbs">{here?.group && <>{here.group} / </>}<strong>{here?.label ?? ''}</strong></div>
+      <div className="adm-topbar__right">
+        <a href="/" target="_blank" rel="noopener noreferrer">View shop ↗</a>
+        <div className="adm-topbar__me">
+          <span title={user.username}>{user.name}</span>
+          <button type="button" className="adm-btn" onClick={onLogout}>Sign out</button>
+        </div>
+      </div>
+    </header>
+  )
 }
 
 export function App() {
@@ -73,14 +92,9 @@ export function App() {
                 <NavLink key={entry.to} to={entry.to} end={entry.to === '/'}>{entry.label}</NavLink>
               ),
             )}
-            <div className="adm-nav__foot">
-              <a href="/" target="_blank" rel="noopener noreferrer">View shop ↗</a>
-              <div className="adm-nav__me">
-                <span title={user.username}>{user.name}</span>
-                <button type="button" className="adm-btn" onClick={logout}>Sign out</button>
-              </div>
-            </div>
           </nav>
+          <div className="adm-body">
+          <TopBar user={user} onLogout={logout} />
           <main className="adm-main">
             <Routes>
               <Route path="/" element={<Dashboard />} />
@@ -100,6 +114,7 @@ export function App() {
               <Route path="/account" element={<Account user={user} />} />
             </Routes>
           </main>
+          </div>
         </div>
       </BrowserRouter>
       </ToastProvider>

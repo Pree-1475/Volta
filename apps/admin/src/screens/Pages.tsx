@@ -206,9 +206,9 @@ export function Pages() {
 
     return (
       <div>
-        <div className="adm-head">
+        <div className="adm-head adm-head--bar">
           <div>
-            <button type="button" className="adm-btn" onClick={() => setEditingId(null)} style={{ marginBottom: 8 }}>← All Pages</button>
+            <button type="button" className="adm-back" onClick={() => setEditingId(null)}>← All Pages</button>
             <h1>{pageDetail.title} <span className="adm-help">/{pageDetail.slug}</span></h1>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -331,6 +331,7 @@ export function Pages() {
                 <td>{p.template}</td>
                 <td><span className={`adm-badge ${p.publishedVersionId ? 'adm-badge--active' : 'adm-badge--draft'}`}>{p.publishedVersionId ? 'Published' : 'Draft'}</span></td>
                 <td style={{ display: 'flex', gap: 6 }}>
+                  {p.publishedVersionId && <a className="adm-btn" href={p.slug === 'home' ? '/' : `/${p.slug}`} target="_blank" rel="noopener noreferrer">View ↗</a>}
                   <button type="button" className="adm-btn" onClick={() => setEditingId(p.id)}>Edit</button>
                   {!RESERVED.includes(p.slug) && <button type="button" className="adm-btn adm-btn--danger" onClick={() => void removePage(p)}>Delete</button>}
                 </td>

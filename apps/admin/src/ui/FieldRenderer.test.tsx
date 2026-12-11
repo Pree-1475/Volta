@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -50,14 +51,16 @@ describe('FieldRenderer', () => {
 
   it('respects list minimum and maximum sizes', () => {
     show([faqList({ min: 1, max: 1 })], { items: [{ question: 'Only one' }] })
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Remove/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Add Question/ })).toBeNull()
-    expect(screen.getByText('Question 1 — Only one')).toBeTruthy()
+    expect(screen.getByText('Only one', { exact: false })).toBeTruthy()
   })
 
   it('edits one item of a list without touching the others', () => {
     const onChange = show([faqList()], { items: [{ question: 'A' }, { question: 'B' }] })
-    fireEvent.change(screen.getAllByLabelText('Question')[1]!, { target: { value: 'B2' } })
+    expect(screen.queryByLabelText('Question')).toBeNull() // several items start collapsed
+    fireEvent.click(screen.getByRole('button', { name: /^Question 2/ }))
+    fireEvent.change(screen.getByLabelText('Question'), { target: { value: 'B2' } })
     expect(onChange).toHaveBeenCalledWith({ items: [{ question: 'A' }, { question: 'B2' }] })
   })
 
@@ -65,5 +68,15 @@ describe('FieldRenderer', () => {
     const onChange = show([{ key: 'cat', label: 'Category', type: 'categoryRef' }], {})
     fireEvent.change(screen.getByLabelText('Category'), { target: { value: 'rings' } })
     expect(onChange).toHaveBeenCalledWith({ cat: 'rings' })
+  })
+
+  it('opens a new list item straight away', () => {
+    function Harness() {
+      const [value, setValue] = useState<Record<string, unknown>>({ items: [{ question: 'A' }, { question: 'B' }] })
+      return <FieldRenderer fields={[faqList()]} value={value} onChange={setValue} />
+    }
+    render(<QueryClientProvider client={new QueryClient()}><Harness /></QueryClientProvider>)
+    fireEvent.click(screen.getByRole('button', { name: /Add Question/ }))
+    expect(screen.getByLabelText('Question')).toBeTruthy()
   })
 })

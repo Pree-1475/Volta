@@ -44,11 +44,15 @@ export function FieldRenderer({ fields, value, onChange, products = [], collecti
   }
 
   return (
-    <div>
+    <div className="adm-fields">
       {fields.map((spec) => {
         if (spec.showIf && value[spec.showIf.key] !== spec.showIf.equals) return null
         const Render = RENDERERS[spec.type] ?? TextField
-        return <Render key={spec.key} spec={spec} value={value[spec.key]} set={(next) => set(spec.key, next)} ctx={ctx} />
+        return (
+          <div key={spec.key} className={spec.width === 'half' ? 'adm-half' : undefined}>
+            <Render spec={spec} value={value[spec.key]} set={(next) => set(spec.key, next)} ctx={ctx} />
+          </div>
+        )
       })}
       <MediaPickerModal open={!!picking} onClose={() => setPicking(null)} onSelect={pick} />
     </div>

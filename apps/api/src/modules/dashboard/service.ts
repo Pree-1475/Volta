@@ -1,6 +1,7 @@
 import { and, count, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm'
 import type { Executor } from '../../db/client'
-import { auditLog, categories, collections, pageVersions, pages, productMedia, productVariants, products, reviews } from '../../db/schema'
+import { PLACEHOLDER_CONTACT, siteSettings } from '@volta/shared'
+import { auditLog, categories, collections, globals, pageVersions, pages, productMedia, productVariants, products, reviews } from '../../db/schema'
 
 export async function getDashboard(db: Executor) {
   const [
@@ -13,6 +14,8 @@ export async function getDashboard(db: Executor) {
     mediaLinks,
     allPages,
     recentAudit,
+    [settingsRow],
+    liveProducts,
   ] = await Promise.all([
     db.select({ draftProducts: count() }).from(products).where(eq(products.status, 'draft')),
     db.select({ draftCategories: count() }).from(categories).where(eq(categories.status, 'draft')),
@@ -26,6 +29,8 @@ export async function getDashboard(db: Executor) {
     db.select({ productId: productMedia.productId }).from(productMedia),
     db.select().from(pages),
     db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(10),
+    db.select({ published: globals.published }).from(globals).where(eq(globals.key, 'settings')).limit(1),
+    db.select({ n: count() }).from(products).where(eq(products.status, 'active')),
   ])
 
   const withPhotos = new Set(mediaLinks.map((m) => m.productId))
@@ -44,7 +49,18 @@ export async function getDashboard(db: Executor) {
     }
   }
 
+  const { contact } = siteSettings.parse(settingsRow?.published ?? {})
+  const stillPlaceholder = (Object.keys(PLACEHOLDER_CONTACT) as Array<keyof typeof PLACEHOLDER_CONTACT>).some((k) => contact[k] === PLACEHOLDER_CONTACT[k])
+  const published = (slug: string) => allPages.some((p) => p.slug === slug && p.publishedVersionId)
+
   return {
+    /** "Before you launch": things the shop still needs from the owner. Each links to the screen that fixes it. */
+    checklist: [
+      { id: 'contact', label: 'Replace the placeholder phone, WhatsApp number and email', done: !stillPlaceholder && contact.whatsapp !== '', to: '/site' },
+      { id: 'about', label: 'Write and publish the About page', done: published('about'), to: '/pages' },
+      { id: 'contact-page', label: 'Write and publish the Contact page', done: published('contact'), to: '/pages' },
+      { id: 'products', label: 'Have at least one live product with a photo', done: Number(liveProducts[0]?.n ?? 0) > 0 && productsWithoutPhotos < allProducts.length, to: '/products' },
+    ],
     counts: {
       drafts: Number(draftProducts) + Number(draftCategories) + Number(draftCollections) + unpublishedPages,
       productsWithoutPhotos,

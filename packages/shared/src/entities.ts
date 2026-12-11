@@ -108,16 +108,8 @@ export const filterDefinitionInput = z.object({
 })
 
 // ---- Reviews / audience ----------------------------------------------------------
-export const reviewInput = z.object({
-  productId: optionalId,
-  author: z.string().trim().min(1).max(80),
-  city: z.string().trim().max(80).default(''),
-  rating: z.number().int().min(1).max(5),
-  body: z.string().trim().min(1).max(2000),
-  status: z.enum(['pending', 'approved', 'rejected']).default('pending'),
-  featured: z.boolean().default(false),
-  source: z.string().trim().max(60).default(''),
-})
+/** Reviews come from customers; the owner can only show, hide or feature them (never write or edit one). */
+export const reviewModerationInput = z.object({ featured: z.boolean() })
 export const subscribeInput = z.object({ email: z.string().trim().toLowerCase().email().max(200) })
 
 // ---- Pages -----------------------------------------------------------------------

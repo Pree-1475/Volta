@@ -5,6 +5,7 @@ import { api, ApiClientError } from '../api/client'
 import { FieldRenderer } from '../ui/FieldRenderer'
 import { PageHeader } from '../ui/PageHeader'
 import { useToast } from '../ui/Toast'
+import { useUnsaved } from '../ui/useUnsaved'
 
 export type Row = Record<string, unknown>
 
@@ -16,7 +17,8 @@ export interface ResourceConfig {
   /** Property that identifies a row in the URL. Defaults to "id". */
   idKey?: string
   columns: Array<{ label: string; cell: (row: Row) => ReactNode }>
-  fields: FieldSpec[]
+  /** The edit form, as titled cards. */
+  sections: Array<{ title: string; lede?: string; fields: FieldSpec[] }>
   blank: Row
   /** Fields that cannot change after the row is created. */
   lockedOnEdit?: string[]
@@ -39,12 +41,13 @@ export const message = (err: unknown) => {
 }
 
 export function Resource({ config }: { config: ResourceConfig }) {
-  const { title, singular, path, idKey = 'id', columns, fields, blank, lockedOnEdit = [], detail, toForm = (r) => r, toBody = (f) => f } = config
+  const { title, singular, path, idKey = 'id', columns, sections, blank, lockedOnEdit = [], detail, toForm = (r) => r, toBody = (f) => f } = config
   const qc = useQueryClient()
   const toast = useToast()
   const [editing, setEditing] = useState<{ form: Row; isNew: boolean } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const unsaved = useUnsaved(editing?.form, !!editing)
 
   const list = useQuery({ queryKey: [path], queryFn: () => api<{ items: Row[] }>(path) })
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<{ items: Array<{ slug: string; name: string }> }>('/categories') })
@@ -89,24 +92,28 @@ export function Resource({ config }: { config: ResourceConfig }) {
     if (done) setEditing(null)
   }
 
+  const leave = () => { if (unsaved.confirmLeave()) { setEditing(null); setError('') } }
+
   if (editing) {
     return (
       <div>
-        <PageHeader title={editing.isNew ? `New ${singular}` : `Edit ${singular}`} lede={config.lede}>
-          <button type="button" className="adm-btn" onClick={() => { setEditing(null); setError('') }}>Cancel</button>
+        <PageHeader title={editing.isNew ? `New ${singular}` : `Edit ${singular}`} lede={config.lede} back={{ label: title, onClick: leave }}>
+          <button type="button" className="adm-btn" onClick={leave}>Cancel</button>
           {!editing.isNew && <button type="button" className="adm-btn adm-btn--danger" disabled={busy} onClick={remove}>Delete</button>}
           <button type="button" className="adm-btn adm-btn--primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
         </PageHeader>
         {error && <p role="alert" className="adm-error">{error}</p>}
-        <div className="adm-card">
-          <FieldRenderer
-            fields={editing.isNew ? fields : fields.filter((f) => !lockedOnEdit.includes(f.key))}
-            value={editing.form}
-            onChange={(form) => setEditing({ ...editing, form })}
-            categories={categories.data?.items}
-            products={products.data?.items}
-          />
-        </div>
+        {sections.map((section) => {
+          const fields = editing.isNew ? section.fields : section.fields.filter((f) => !lockedOnEdit.includes(f.key))
+          if (fields.length === 0) return null
+          return (
+            <section key={section.title} className="adm-card">
+              <h2>{section.title}</h2>
+              {section.lede && <p className="adm-lede">{section.lede}</p>}
+              <FieldRenderer fields={fields} value={editing.form} onChange={(form) => setEditing({ ...editing, form })} categories={categories.data?.items} products={products.data?.items} />
+            </section>
+          )
+        })}
       </div>
     )
   }
