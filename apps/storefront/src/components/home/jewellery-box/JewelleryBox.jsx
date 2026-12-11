@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLabel } from '../../../api/SiteContext.jsx'
 import { usePrefersReduced } from '../../../hooks.js'
 import { brandName } from '../../../lib/brand.js'
 import './JewelleryBox.css'
@@ -10,6 +11,8 @@ export default function JewelleryBox({
   eyebrow = '', title = 'Be the first to open what’s new', text = 'New arrivals and silver idol collections, delivered to your inbox.',
   onSubscribe = () => {},
 }) {
+  const thanks = useLabel('subscribeThanks')
+  const subscribe = useLabel('subscribeButton')
   const root = useRef(null)
   const reduced = usePrefersReduced()
   const [email, setEmail] = useState('')
@@ -42,12 +45,12 @@ export default function JewelleryBox({
           <h2 id="jbox-title" className="jbox__title">{title}</h2>
           <p className="jbox__text">{text}</p>
           {sent ? (
-            <p className="jbox__thanks" role="status">Thank you. We’ll be in touch.</p>
+            <p className="jbox__thanks" role="status">{thanks}</p>
           ) : (
             <form className="jbox__form" onSubmit={submit}>
               <label className="sr-only" htmlFor="jbox-email">Email address</label>
               <input id="jbox-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" autoComplete="email" />
-              <button type="submit" className="jbox__btn">SUBSCRIBE</button>
+              <button type="submit" className="jbox__btn">{subscribe}</button>
             </form>
           )}
         </div>

@@ -7,7 +7,7 @@ import { badRequest, notFound } from '../../lib/http'
 import { deleteMedia, listMedia, toDto, uploadImage } from './service'
 
 const idParam = z.object({ id: z.string().uuid() })
-const listQuery = z.object({ search: z.string().trim().max(100).optional(), limit: z.coerce.number().int().min(1).max(100).default(48), offset: z.coerce.number().int().min(0).default(0) })
+const listQuery = z.object({ search: z.string().trim().max(100).optional(), ids: z.string().transform((s) => s.split(',').filter(Boolean)).pipe(z.array(z.string().uuid()).max(100)).optional(), limit: z.coerce.number().int().min(1).max(100).default(48), offset: z.coerce.number().int().min(0).default(0) })
 
 export async function mediaRoutes(app: FastifyInstance) {
   app.get('/media', async (req) => {

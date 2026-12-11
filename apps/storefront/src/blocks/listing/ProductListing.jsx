@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductCard from '../../components/ui/ProductCard.jsx'
 import { toCard } from '../../lib/toCard.js'
+import { useLabel } from '../../api/SiteContext.jsx'
 import { useListing } from './ListingProvider.jsx'
 
 const SORTS = [
@@ -14,6 +15,9 @@ const SORTS = [
 export default function ProductListing({ props }) {
   const { categories, groups, loading, filtered, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters } = useListing()
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const clearLabel = useLabel('clearFilters')
+  const noMatches = useLabel('noMatches')
+  const resetLabel = useLabel('resetFilters')
   const tiles = props.tiles || []
 
   // A tile appears after its Nth product, but only when enough products follow it to keep the grid balanced.
@@ -33,7 +37,7 @@ export default function ProductListing({ props }) {
         {hasFilters && (
           <div className="col-sidebar__head">
             <span className="text-xs font-medium">{filtered.length} pieces</span>
-            <button type="button" className="col-sidebar__clear" onClick={clearAll}>Clear all</button>
+            <button type="button" className="col-sidebar__clear" onClick={clearAll}>{clearLabel}</button>
           </div>
         )}
         {groups.map((group) => (
@@ -79,8 +83,8 @@ export default function ProductListing({ props }) {
           <div className="col-empty" aria-busy="true"><p>Loading pieces…</p></div>
         ) : entries.length === 0 ? (
           <div className="col-empty">
-            <p>No pieces match your selected filters.</p>
-            <button type="button" className="col-pill mt-4" onClick={clearAll}>Reset filters</button>
+            <p>{noMatches}</p>
+            <button type="button" className="col-pill mt-4" onClick={clearAll}>{resetLabel}</button>
           </div>
         ) : (
           <ul className="col-grid">

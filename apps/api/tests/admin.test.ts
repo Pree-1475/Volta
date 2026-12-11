@@ -113,6 +113,13 @@ describe('pages', () => {
 })
 
 describe('media', () => {
+  it('lists just the images asked for by id', async () => {
+    const all = (await t.admin('GET', '/media')).json().items
+    const some = await t.admin('GET', `/media?ids=${all[0].id},${all[1].id}`)
+    expect(some.json().items.map((m: { id: string }) => m.id).sort()).toEqual([all[0].id, all[1].id].sort())
+    expect((await t.admin('GET', '/media?ids=not-an-id')).statusCode).toBe(400)
+  })
+
   it('refuses to delete an image that is still used', async () => {
     const used = (await t.admin('GET', '/media')).json().items[0]
     const res = await t.admin('DELETE', `/media/${used.id}`)

@@ -11,3 +11,8 @@ export function SiteProvider({ children }) {
 export function useSite() {
   return useContext(SiteContext)
 }
+
+/** A piece of shop wording the owner can change (Admin → Site & Globals → Text & labels). Empty until the site has loaded. */
+export function useLabel(key) {
+  return useContext(SiteContext).site?.settings?.labels?.[key] ?? ''
+}

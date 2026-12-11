@@ -58,7 +58,7 @@ export function MediaPickerModal({ open, onClose, onSelect }: Props) {
             <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" hidden onChange={(e) => onUpload(e.target.files)} disabled={uploading} />
           </label>
         </div>
-        {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+        {error && <p role="alert" className="adm-error">{error}</p>}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 12 }}>
           {(data?.items || []).map((m) => (
             <button

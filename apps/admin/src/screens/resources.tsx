@@ -12,6 +12,7 @@ const withoutKeys = (form: Row, ...keys: string[]) => Object.fromEntries(Object.
 
 const categories: ResourceConfig = {
   title: 'Categories', singular: 'category', path: '/categories',
+  lede: 'The groups products belong to (Rings, Necklaces…). Each has its own page, picture, and the size or colour choices shoppers pick.',
   columns: [{ label: 'Name', cell: (r) => <strong>{String(r.name)}</strong> }, { label: 'Address', cell: (r) => `/${String(r.slug)}` }, { label: 'Status', cell: (r) => badge(r.status) }],
   blank: { name: '', slug: '', description: '', image: { mediaId: null, alt: '' }, status: 'active', sortOrder: 0, optionGroups: [], careText: '', certificateText: '' },
   fields: [
@@ -37,6 +38,7 @@ const categories: ResourceConfig = {
 
 const collections: ResourceConfig = {
   title: 'Collections', singular: 'collection', path: '/collections', detail: true, needsProducts: true,
+  lede: 'Hand-picked or automatic groups of products with their own page, such as Best Sellers or New Arrivals.',
   columns: [{ label: 'Title', cell: (r) => <strong>{String(r.title)}</strong> }, { label: 'Address', cell: (r) => `/collections/${String(r.slug)}` }, { label: 'Type', cell: (r) => String(r.type) }, { label: 'Status', cell: (r) => badge(r.status) }],
   blank: { title: '', slug: '', description: '', hero: { mediaId: null, alt: '' }, type: 'manual', rule: { categorySlugs: [], badge: '', minPrice: null, maxPrice: null }, filterable: false, status: 'active', sortOrder: 0, productIds: [], seoTitle: '', seoDescription: '' },
   fields: [
@@ -68,6 +70,7 @@ const collections: ResourceConfig = {
 
 const filters: ResourceConfig = {
   title: 'Filters', singular: 'filter', path: '/filters', idKey: 'key', lockedOnEdit: ['key'],
+  lede: 'The tick-box filters in the shop sidebar, like Colour. After adding one, tick its values on each product.',
   columns: [{ label: 'Name', cell: (r) => <strong>{String(r.title)}</strong> }, { label: 'Options', cell: (r) => (r.options as string[]).join(', ') }],
   blank: { key: '', title: '', options: [{ label: '' }], sortOrder: 0 },
   fields: [
@@ -82,6 +85,7 @@ const filters: ResourceConfig = {
 
 const redirects: ResourceConfig = {
   title: 'Redirects', singular: 'redirect', path: '/redirects',
+  lede: 'Send visitors from an old web address to a new one, so links and Google results keep working.',
   columns: [{ label: 'From', cell: (r) => String(r.fromPath) }, { label: 'To', cell: (r) => String(r.toPath) }, { label: 'Type', cell: (r) => (r.statusCode === 301 ? 'Permanent (301)' : 'Temporary (302)') }],
   blank: { fromPath: '', toPath: '', statusCode: '301' },
   fields: [
@@ -95,6 +99,7 @@ const redirects: ResourceConfig = {
 
 const reviews: ResourceConfig = {
   title: 'Reviews', singular: 'review', path: '/reviews', needsProducts: true,
+  lede: 'Customer feedback shown on the shop. Only add reviews customers actually gave you.',
   columns: [{ label: 'Author', cell: (r) => String(r.author) }, { label: 'Rating', cell: (r) => '★'.repeat(Number(r.rating)) }, { label: 'Review', cell: (r) => String(r.body).slice(0, 90) }, { label: 'Status', cell: (r) => <span className="adm-badge">{String(r.status)}</span> }],
   blank: { author: '', city: '', rating: 5, body: '', status: 'approved', featured: false, productId: '', source: '' },
   fields: [

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { PageHeader } from '../ui/PageHeader'
 import { message } from './Resource'
 
 export function Audience() {
@@ -22,11 +23,10 @@ export function Audience() {
   }
   return (
     <div>
-      <div className="adm-head">
-        <h1>Audience</h1>
+      <PageHeader title="Audience" lede="People who signed up for emails through the shop. Download the list to use in your mailing tool.">
         <a href="/api/admin/subscribers/export" className="adm-btn">Export CSV</a>
-      </div>
-      {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+      </PageHeader>
+      {error && <p role="alert" className="adm-error">{error}</p>}
       <div className="adm-card">
         <table className="adm-table">
           <thead><tr><th>Email</th><th>Source</th><th>Subscribed</th><th></th></tr></thead>
@@ -48,7 +48,7 @@ export function AuditLog() {
   })
   return (
     <div>
-      <div className="adm-head"><h1>Audit Log</h1></div>
+      <PageHeader title="Audit log" lede="A record of who changed what, and when." />
       <div className="adm-card">
         <table className="adm-table">
           <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Summary</th></tr></thead>

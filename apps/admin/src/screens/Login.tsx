@@ -30,7 +30,7 @@ export function Login({ onLogin }: { onLogin: (user: { username: string; name: s
       <form onSubmit={submit} className="adm-card" style={{ width: '100%', maxWidth: 380, padding: 32 }}>
         <div className="adm-brand" style={{ padding: '0 0 20px', textAlign: 'center' }}>VOLTA</div>
         <h1 style={{ fontSize: 24, textAlign: 'center', marginBottom: 20 }}>Admin Sign In</h1>
-        {error && <p style={{ color: 'var(--color-danger)', fontSize: 13, marginBottom: 12 }}>{error}</p>}
+        {error && <p role="alert" className="adm-error">{error}</p>}
         <div className="adm-field">
           <label htmlFor="username">ID</label>
           <input id="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} className="adm-input" value={username} onChange={(e) => setUsername(e.target.value)} required />

@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FieldSpec } from '@volta/shared'
 import { api, ApiClientError } from '../api/client'
 import { FieldRenderer } from '../ui/FieldRenderer'
+import { PageHeader } from '../ui/PageHeader'
+import { useToast } from '../ui/Toast'
 
 export type Row = Record<string, unknown>
 
@@ -24,6 +26,8 @@ export interface ResourceConfig {
   toForm?: (row: Row) => Row
   /** Turns form values into the request body. */
   toBody?: (form: Row) => Row
+  /** One line saying what this list controls on the shop. */
+  lede: string
   /** Show products as choices (collections pick products). */
   needsProducts?: boolean
 }
@@ -37,6 +41,7 @@ export const message = (err: unknown) => {
 export function Resource({ config }: { config: ResourceConfig }) {
   const { title, singular, path, idKey = 'id', columns, fields, blank, lockedOnEdit = [], detail, toForm = (r) => r, toBody = (f) => f } = config
   const qc = useQueryClient()
+  const toast = useToast()
   const [editing, setEditing] = useState<{ form: Row; isNew: boolean } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -45,12 +50,13 @@ export function Resource({ config }: { config: ResourceConfig }) {
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<{ items: Array<{ slug: string; name: string }> }>('/categories') })
   const products = useQuery({ queryKey: ['product-choices'], queryFn: () => api<{ items: Array<{ id: string; name: string }> }>('/products?limit=200'), enabled: !!config.needsProducts })
 
-  const attempt = async (action: () => Promise<unknown>) => {
+  const attempt = async (action: () => Promise<unknown>, done: string) => {
     setError('')
     setBusy(true)
     try {
       await action()
       await qc.invalidateQueries({ queryKey: [path] })
+      toast(done)
       return true
     } catch (err) {
       setError(message(err))
@@ -73,28 +79,25 @@ export function Resource({ config }: { config: ResourceConfig }) {
   const save = async () => {
     if (!editing) return
     const { form, isNew } = editing
-    const done = await attempt(() => api(isNew ? path : `${path}/${form[idKey]}`, { method: isNew ? 'POST' : 'PUT', body: JSON.stringify(toBody(form)) }))
+    const done = await attempt(() => api(isNew ? path : `${path}/${form[idKey]}`, { method: isNew ? 'POST' : 'PUT', body: JSON.stringify(toBody(form)) }), `${singular[0]!.toUpperCase()}${singular.slice(1)} saved`)
     if (done) setEditing(null)
   }
 
   const remove = async () => {
     if (!editing || editing.isNew || !window.confirm(`Delete this ${singular}? This cannot be undone.`)) return
-    const done = await attempt(() => api(`${path}/${editing.form[idKey]}`, { method: 'DELETE' }))
+    const done = await attempt(() => api(`${path}/${editing.form[idKey]}`, { method: 'DELETE' }), `${singular[0]!.toUpperCase()}${singular.slice(1)} deleted`)
     if (done) setEditing(null)
   }
 
   if (editing) {
     return (
       <div>
-        <div className="adm-head">
-          <h1>{editing.isNew ? `New ${singular}` : `Edit ${singular}`}</h1>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="adm-btn" onClick={() => { setEditing(null); setError('') }}>Cancel</button>
-            {!editing.isNew && <button type="button" className="adm-btn adm-btn--danger" disabled={busy} onClick={remove}>Delete</button>}
-            <button type="button" className="adm-btn adm-btn--primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
-          </div>
-        </div>
-        {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+        <PageHeader title={editing.isNew ? `New ${singular}` : `Edit ${singular}`} lede={config.lede}>
+          <button type="button" className="adm-btn" onClick={() => { setEditing(null); setError('') }}>Cancel</button>
+          {!editing.isNew && <button type="button" className="adm-btn adm-btn--danger" disabled={busy} onClick={remove}>Delete</button>}
+          <button type="button" className="adm-btn adm-btn--primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+        </PageHeader>
+        {error && <p role="alert" className="adm-error">{error}</p>}
         <div className="adm-card">
           <FieldRenderer
             fields={editing.isNew ? fields : fields.filter((f) => !lockedOnEdit.includes(f.key))}
@@ -111,11 +114,10 @@ export function Resource({ config }: { config: ResourceConfig }) {
   const rows = list.data?.items ?? []
   return (
     <div>
-      <div className="adm-head">
-        <h1>{title}</h1>
+      <PageHeader title={title} lede={config.lede}>
         <button type="button" className="adm-btn adm-btn--primary" onClick={() => { setError(''); setEditing({ form: blank, isNew: true }) }}>+ New {singular}</button>
-      </div>
-      {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+      </PageHeader>
+      {error && <p role="alert" className="adm-error">{error}</p>}
       <div className="adm-card">
         {!list.isLoading && rows.length === 0 ? (
           <p className="adm-help">Nothing here yet.</p>

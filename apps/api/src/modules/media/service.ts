@@ -1,4 +1,4 @@
-import { desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
+import { and, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm'
 import sharp from 'sharp'
 import type { ResolvedImage } from '@volta/shared'
 import type { Executor } from '../../db/client'
@@ -56,8 +56,9 @@ export const toDto = (storage: Storage, m: MediaRow): MediaDto => {
   return { id: m.id, filename: m.filename, width: m.width, height: m.height, bytes: m.bytes, altDefault: m.altDefault, thumbUrl: storage.urlFor(thumb.key), url: storage.urlFor(large.key), createdAt: m.createdAt }
 }
 
-export async function listMedia(db: Executor, q: { search?: string; limit: number; offset: number }) {
-  const where = q.search ? or(ilike(media.filename, `%${q.search}%`), ilike(media.altDefault, `%${q.search}%`)) : undefined
+export async function listMedia(db: Executor, q: { search?: string; ids?: string[]; limit: number; offset: number }) {
+  const bySearch = q.search ? or(ilike(media.filename, `%${q.search}%`), ilike(media.altDefault, `%${q.search}%`)) : undefined
+  const where = q.ids ? and(bySearch, inArray(media.id, q.ids)) : bySearch
   const [rows, [count]] = await Promise.all([
     db.select().from(media).where(where).orderBy(desc(media.createdAt)).limit(q.limit).offset(q.offset),
     db.select({ n: sql<number>`count(*)::int` }).from(media).where(where),

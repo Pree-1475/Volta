@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { apiFetch, useApi, useProduct } from '../api/client.js'
-import { useSite } from '../api/SiteContext.jsx'
+import { useLabel, useSite } from '../api/SiteContext.jsx'
 import { TRUST_ICONS } from '../components/home/trust-bar/TrustBar.jsx'
 import ProductCard from '../components/ui/ProductCard.jsx'
 import ProductCarousel from '../components/ui/ProductCarousel.jsx'
@@ -49,6 +49,9 @@ function Shelf({ title, accent, label, items }) {
 }
 
 function ProductView({ product: p, related }) {
+  const taxNote = useLabel('taxNote')
+  const enquireButton = useLabel('enquireButton')
+  const enquireShort = useLabel('enquireShort')
   const { site } = useSite()
   const reduced = usePrefersReduced()
   const mobile = useMedia('(max-width: 767px)')
@@ -124,7 +127,7 @@ function ProductView({ product: p, related }) {
               <span className="num text-5xl">{formatPrice(price)}</span>
               {off > 0 && <><span className="text-lg text-ink/45 line-through">{formatPrice(was)}</span><span className="text-sm text-gold tracking-wide">{off}% off</span></>}
             </div>
-            <p className="text-xs text-ink/50 mt-1">Inclusive of all taxes</p>
+            <p className="text-xs text-ink/50 mt-1">{taxNote}</p>
 
             {p.purity && (
               <p className="mt-7 inline-flex items-center gap-2 rounded-full border border-gold/60 bg-cream px-4 py-2 text-sm">
@@ -136,7 +139,7 @@ function ProductView({ product: p, related }) {
 
             {enquiryUrl && (
               <div ref={ctaRow} className="mt-8">
-                <a href={enquiryUrl} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-ink text-ivory py-4 text-center text-sm tracking-wide hover:bg-gold transition-colors">Enquire on WhatsApp</a>
+                <a href={enquiryUrl} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-ink text-ivory py-4 text-center text-sm tracking-wide hover:bg-gold transition-colors">{enquireButton}</a>
               </div>
             )}
 
@@ -177,7 +180,7 @@ function ProductView({ product: p, related }) {
                 {choice && <p className="hidden truncate text-xs text-ink/55 sm:block">{choice}</p>}
               </div>
               <p className="num text-2xl md:text-3xl">{formatPrice(price)}</p>
-              <a href={enquiryUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full bg-ink px-6 md:px-8 py-3 text-sm tracking-wide text-ivory transition-colors hover:bg-gold">Enquire</a>
+              <a href={enquiryUrl} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full bg-ink px-6 md:px-8 py-3 text-sm tracking-wide text-ivory transition-colors hover:bg-gold">{enquireShort}</a>
             </div>
           </motion.div>
         )}

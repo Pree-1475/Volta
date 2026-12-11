@@ -43,6 +43,7 @@ export async function getSiteBootstrap(db: Executor, storage: Storage) {
         etaMaxDays: settings.delivery.etaMaxDays,
         shippingText: settings.delivery.shippingText,
       },
+      labels: settings.labels,
       seo: settings.seo,
     },
     header: gMap.get('header') ?? null,

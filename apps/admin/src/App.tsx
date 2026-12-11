@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api, setCsrfToken, setUnauthorizedHandler } from './api/client'
+import { ToastProvider } from './ui/Toast'
 import { Login } from './screens/Login'
+import { Guide } from './screens/Guide'
 import { Dashboard } from './screens/Dashboard'
-import { Products } from './screens/Products'
+import { Products } from './screens/products/Products'
 import { Pages } from './screens/Pages'
 import { Site } from './screens/Site'
 import { Categories, Collections, Filters, Redirects, Reviews } from './screens/resources'
@@ -13,6 +15,15 @@ import { Audience, AuditLog } from './screens/SystemScreens'
 import { Account } from './screens/Account'
 import { Users } from './screens/Users'
 import './styles/admin.css'
+
+const NAV: Array<{ to: string; label: string } | { group: string; items: Array<{ to: string; label: string; ownerOnly?: boolean }> }> = [
+  { to: '/', label: 'Dashboard' },
+  { to: '/guide', label: 'Site Guide' },
+  { group: 'Shop', items: [{ to: '/products', label: 'Products' }, { to: '/categories', label: 'Categories' }, { to: '/collections', label: 'Collections' }, { to: '/filters', label: 'Filters' }, { to: '/reviews', label: 'Reviews' }] },
+  { group: 'Content', items: [{ to: '/pages', label: 'Pages' }, { to: '/media', label: 'Media' }, { to: '/site', label: 'Site & Globals' }] },
+  { group: 'Customers', items: [{ to: '/audience', label: 'Audience' }] },
+  { group: 'Settings', items: [{ to: '/redirects', label: 'Redirects' }, { to: '/users', label: 'Users', ownerOnly: true }, { to: '/audit', label: 'Audit Log' }, { to: '/account', label: 'Account' }] },
+]
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
@@ -47,28 +58,33 @@ export function App() {
 
   return (
     <QueryClientProvider client={qc}>
+      <ToastProvider>
       <BrowserRouter basename="/admin">
         <div className="adm-shell">
           <nav className="adm-nav" aria-label="Admin navigation">
             <div className="adm-brand">VOLTA</div>
-            <NavLink to="/" end>Dashboard</NavLink>
-            <NavLink to="/pages">Pages</NavLink>
-            <NavLink to="/products">Products</NavLink>
-            <NavLink to="/categories">Categories</NavLink>
-            <NavLink to="/collections">Collections</NavLink>
-            <NavLink to="/filters">Filters</NavLink>
-            <NavLink to="/media">Media</NavLink>
-            <NavLink to="/site">Site &amp; Globals</NavLink>
-            <NavLink to="/reviews">Reviews</NavLink>
-            <NavLink to="/redirects">Redirects</NavLink>
-            <NavLink to="/audience">Audience</NavLink>
-            {user.role === 'owner' && <NavLink to="/users">Users</NavLink>}
-            <NavLink to="/audit">Audit Log</NavLink>
-            <NavLink to="/account">Account</NavLink>
+            {NAV.map((entry) =>
+              'group' in entry ? (
+                <Fragment key={entry.group}>
+                  <div className="adm-nav__group">{entry.group}</div>
+                  {entry.items.filter((i) => !i.ownerOnly || user.role === 'owner').map((i) => <NavLink key={i.to} to={i.to}>{i.label}</NavLink>)}
+                </Fragment>
+              ) : (
+                <NavLink key={entry.to} to={entry.to} end={entry.to === '/'}>{entry.label}</NavLink>
+              ),
+            )}
+            <div className="adm-nav__foot">
+              <a href="/" target="_blank" rel="noopener noreferrer">View shop ↗</a>
+              <div className="adm-nav__me">
+                <span title={user.username}>{user.name}</span>
+                <button type="button" className="adm-btn" onClick={logout}>Sign out</button>
+              </div>
+            </div>
           </nav>
           <main className="adm-main">
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/guide" element={<Guide />} />
               <Route path="/pages" element={<Pages />} />
               <Route path="/products" element={<Products />} />
               <Route path="/categories" element={<Categories />} />
@@ -81,11 +97,12 @@ export function App() {
               <Route path="/audience" element={<Audience />} />
               <Route path="/users" element={<Users currentUsername={user.username} />} />
               <Route path="/audit" element={<AuditLog />} />
-              <Route path="/account" element={<Account user={user} onLogout={logout} />} />
+              <Route path="/account" element={<Account user={user} />} />
             </Routes>
           </main>
         </div>
       </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   )
 }

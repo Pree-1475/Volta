@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useLabel } from '../../../api/SiteContext.jsx'
 import { formatPrice } from '../../../lib/formatPrice.js'
 
 const Arrow = () => (
@@ -8,6 +9,7 @@ const Arrow = () => (
 /** Bordered 50/50 spotlight (stacked and centred on mobile). */
 export default function FeaturedIdol({ idol }) {
   const { kicker, name, href, price, specLine, image } = idol
+  const viewProduct = useLabel('viewProduct')
   return (
     <article className="fidol">
       <div className="fidol__media">
@@ -20,7 +22,7 @@ export default function FeaturedIdol({ idol }) {
           <span className="fidol__price">{formatPrice(price)}</span>
           <span className="fidol__spec">{specLine}</span>
         </div>
-        <Link to={href} className="idols-cta">VIEW PRODUCT <Arrow /></Link>
+        <Link to={href} className="idols-cta">{viewProduct} <Arrow /></Link>
       </div>
     </article>
   )

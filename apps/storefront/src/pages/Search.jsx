@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useProducts } from '../api/client'
+import { useLabel } from '../api/SiteContext.jsx'
 import ProductCard from '../components/ui/ProductCard'
 import { toCard } from '../lib/toCard'
 
@@ -8,6 +9,7 @@ export function Search() {
   const [params] = useSearchParams()
   const q = params.get('q') || ''
   const { data, loading } = useProducts({ q, limit: 48 })
+  const noResults = useLabel('noSearchResults')
   const items = data?.items || []
 
   useEffect(() => { document.title = q ? `Search: ${q}` : 'Search' }, [q])
@@ -19,7 +21,7 @@ export function Search() {
         {loading ? (
           <p aria-busy="true">Searching…</p>
         ) : items.length === 0 ? (
-          <p>No pieces matched your search.</p>
+          <p>{noResults}</p>
         ) : (
           <ul className="col-grid">{items.map((p) => <ProductCard key={p.id} product={toCard(p)} />)}</ul>
         )}

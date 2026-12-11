@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { PageHeader } from '../ui/PageHeader'
+import { useToast } from '../ui/Toast'
 import { message } from './Resource'
 
 interface UserRow { id: string; username: string; name: string; role: 'owner' | 'editor'; active: boolean }
@@ -10,6 +12,7 @@ const blank: Form = { username: '', name: '', role: 'editor', active: true, pass
 
 export function Users({ currentUsername }: { currentUsername: string }) {
   const qc = useQueryClient()
+  const toast = useToast()
   const [form, setForm] = useState<Form | null>(null)
   const [error, setError] = useState('')
   const { data } = useQuery({ queryKey: ['users'], queryFn: () => api<{ items: UserRow[] }>('/users') })
@@ -21,6 +24,7 @@ export function Users({ currentUsername }: { currentUsername: string }) {
       if (form.id) await api(`/users/${form.id}`, { method: 'PUT', body: JSON.stringify({ name: form.name, role: form.role, active: form.active, ...(form.password ? { password: form.password } : {}) }) })
       else await api('/users', { method: 'POST', body: JSON.stringify({ username: form.username, name: form.name, role: form.role, password: form.password }) })
       await qc.invalidateQueries({ queryKey: ['users'] })
+      toast(form.id ? 'Changes saved' : 'Team member added')
       setForm(null)
     } catch (err) {
       setError(message(err))
@@ -33,14 +37,11 @@ export function Users({ currentUsername }: { currentUsername: string }) {
     const isNew = !form.id
     return (
       <div>
-        <div className="adm-head">
-          <h1>{isNew ? 'Add a team member' : `Edit ${form.username}`}</h1>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button type="button" className="adm-btn" onClick={() => { setForm(null); setError('') }}>Cancel</button>
-            <button type="button" className="adm-btn adm-btn--primary" onClick={save}>Save</button>
-          </div>
-        </div>
-        {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+        <PageHeader title={isNew ? 'Add a team member' : `Edit ${form.username}`} lede="Editors can change content. Owners can also manage the team.">
+          <button type="button" className="adm-btn" onClick={() => { setForm(null); setError('') }}>Cancel</button>
+          <button type="button" className="adm-btn adm-btn--primary" onClick={save}>Save</button>
+        </PageHeader>
+        {error && <p role="alert" className="adm-error">{error}</p>}
         <div className="adm-card" style={{ maxWidth: 520 }}>
           {isNew && (
             <div className="adm-field">
@@ -77,10 +78,9 @@ export function Users({ currentUsername }: { currentUsername: string }) {
 
   return (
     <div>
-      <div className="adm-head">
-        <h1>Users</h1>
+      <PageHeader title="Users" lede="People who can sign in to this admin.">
         <button type="button" className="adm-btn adm-btn--primary" onClick={() => setForm(blank)}>+ Add team member</button>
-      </div>
+      </PageHeader>
       <div className="adm-card">
         <table className="adm-table">
           <thead><tr><th>Name</th><th>Sign-in ID</th><th>Role</th><th>Can sign in</th><th></th></tr></thead>

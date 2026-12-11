@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '../api/client'
+import { PageHeader } from '../ui/PageHeader'
 
 interface DashboardData {
   counts: {
@@ -21,29 +23,33 @@ export function Dashboard() {
   if (isLoading) return <p>Loading dashboard...</p>
   if (error || !data) return <p>Unable to load dashboard.</p>
 
+  const c = data.counts
   const stats = [
-    { label: 'Drafts', value: data.counts.drafts },
-    { label: 'Unpublished Page Changes', value: data.counts.unpublishedPageChanges },
-    { label: 'Products Without Photos', value: data.counts.productsWithoutPhotos },
-    { label: 'Low Stock Variants', value: data.counts.lowStock },
-    { label: 'Pending Reviews', value: data.counts.pendingReviews },
+    { label: 'Pages with unpublished changes', value: c.unpublishedPageChanges, to: '/pages', alert: c.unpublishedPageChanges > 0 },
+    { label: 'Products without photos', value: c.productsWithoutPhotos, to: '/products', alert: c.productsWithoutPhotos > 0 },
+    { label: 'Low-stock options', value: c.lowStock, to: '/products', alert: c.lowStock > 0 },
+    { label: 'Reviews waiting', value: c.pendingReviews, to: '/reviews', alert: c.pendingReviews > 0 },
+    { label: 'Draft items', value: c.drafts, to: '/products', alert: false },
   ]
 
   return (
     <div>
-      <div className="adm-head">
-        <h1>Dashboard</h1>
-      </div>
+      <PageHeader title="Dashboard" lede="What needs your attention, and shortcuts to the things you do most.">
+        <Link to="/products" className="adm-btn adm-btn--primary">+ Add a product</Link>
+        <Link to="/media" className="adm-btn">Upload photos</Link>
+        <Link to="/pages" className="adm-btn">Edit a page</Link>
+        <a href="/" target="_blank" rel="noopener noreferrer" className="adm-btn">View shop ↗</a>
+      </PageHeader>
       <div className="adm-grid">
         {stats.map((s) => (
-          <div key={s.label} className="adm-stat">
+          <Link key={s.label} to={s.to} className={`adm-stat${s.alert ? ' adm-stat--alert' : ''}`}>
             <div className="adm-stat__num">{s.value}</div>
             <div className="adm-stat__label">{s.label}</div>
-          </div>
+          </Link>
         ))}
       </div>
       <div className="adm-card">
-        <h2>Recent Activity</h2>
+        <h2>Recent activity</h2>
         {data.recentAudit.length === 0 ? (
           <p className="adm-help">No recent activity.</p>
         ) : (

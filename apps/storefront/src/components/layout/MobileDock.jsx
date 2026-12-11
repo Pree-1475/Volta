@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import DockSheet from './DockSheet.jsx'
-import { useSite } from '../../api/SiteContext.jsx'
+import { useLabel, useSite } from '../../api/SiteContext.jsx'
 import { SearchIcon } from '../ui/icons.jsx'
 import './MobileDock.css'
 
@@ -13,6 +13,7 @@ const ShopIcon = () => <Svg><rect x="4" y="4" width="7" height="7" rx="1.5" /><r
 
 /** Mobile-only floating bottom bar (below 900px). Counts show a dot only when real counts are passed in. */
 export default function MobileDock() {
+  const allCollections = useLabel('viewAllCollections')
   const { site } = useSite()
   const categories = site?.categories || []
   const { pathname } = useLocation()
@@ -50,7 +51,7 @@ export default function MobileDock() {
             <li key={c.slug}><Link to={c.href}><span className="dock-cats__img">{c.image?.src && <img src={c.image.src} alt="" width="300" height="400" loading="lazy" decoding="async" />}</span><span>{c.name}</span></Link></li>
           ))}
         </ul>
-        <Link to="/collections" className="dock-sheet__all">View all collections</Link>
+        <Link to="/collections" className="dock-sheet__all">{allCollections}</Link>
       </DockSheet>
 
       <DockSheet open={sheet === 'search'} title="Search" onClose={close}>

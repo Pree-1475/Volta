@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { blockDefinitions, type Block, type PageTemplate } from '@volta/shared'
 import { api } from '../api/client'
 import { FieldRenderer } from '../ui/FieldRenderer'
+import { PageHeader } from '../ui/PageHeader'
 import { message } from './Resource'
 
 interface PageSummary {
@@ -216,7 +217,7 @@ export function Pages() {
             <button type="button" className="adm-btn adm-btn--primary" onClick={publish}>Publish</button>
           </div>
         </div>
-        {error && <p style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+        {error && <p role="alert" className="adm-error">{error}</p>}
 
         <div className="adm-page-editor">
           <div className="adm-card">
@@ -299,11 +300,10 @@ export function Pages() {
 
   return (
     <div>
-      <div className="adm-head">
-        <h1>Pages</h1>
-        <button type="button" className="adm-btn adm-btn--primary" onClick={() => { setError(''); setNewPage({ title: '', slug: '', template: 'content' }) }}>+ New Page</button>
-      </div>
-      {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+      <PageHeader title="Pages" lede="Home, the shop page, About, Contact and any page you add. Open one to rearrange and edit its sections, then publish.">
+        <button type="button" className="adm-btn adm-btn--primary" onClick={() => { setError(''); setNewPage({ title: '', slug: '', template: 'content' }) }}>+ New page</button>
+      </PageHeader>
+      {error && <p role="alert" className="adm-error">{error}</p>}
       {newPage && (
         <form className="adm-card" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 16 }} onSubmit={createPage}>
           <div className="adm-field" style={{ margin: 0 }}>

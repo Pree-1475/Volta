@@ -87,6 +87,30 @@ export const globalDefinitions: Record<GlobalKey, { label: string; description: 
   },
 }
 
+/** Small pieces of wording the shop shows that are not part of any page. One list drives the schema, defaults and admin form. */
+export const labelSpecs = [
+  { key: 'taxNote', group: 'Product page', label: 'Note under the price', text: 'Inclusive of all taxes' },
+  { key: 'enquireButton', group: 'Product page', label: 'Enquiry button', text: 'Enquire on WhatsApp' },
+  { key: 'enquireShort', group: 'Product page', label: 'Enquiry button on the sticky bar', text: 'Enquire' },
+  { key: 'deliveryHeading', group: 'Product page', label: 'Delivery checker heading', text: 'Check delivery' },
+  { key: 'pincodePlaceholder', group: 'Product page', label: 'Pincode box hint', text: 'Enter 6-digit pincode' },
+  { key: 'notDeliverable', group: 'Product page', label: 'When a pincode is not served', text: 'Sorry, we do not deliver to this pincode yet.' },
+  { key: 'clearFilters', group: 'Shop and search', label: 'Clear filters link', text: 'Clear all' },
+  { key: 'noMatches', group: 'Shop and search', label: 'When filters match nothing', text: 'No pieces match your selected filters.' },
+  { key: 'resetFilters', group: 'Shop and search', label: 'Reset filters button', text: 'Reset filters' },
+  { key: 'noSearchResults', group: 'Shop and search', label: 'When a search finds nothing', text: 'No pieces matched your search.' },
+  { key: 'viewAllCollections', group: 'Shop and search', label: 'Mobile menu: all collections link', text: 'View all collections' },
+  { key: 'viewProduct', group: 'Home page and others', label: 'Featured idol button', text: 'VIEW PRODUCT' },
+  { key: 'subscribeButton', group: 'Home page and others', label: 'Email signup button', text: 'SUBSCRIBE' },
+  { key: 'subscribeThanks', group: 'Home page and others', label: 'After someone subscribes', text: 'Thank you. We’ll be in touch.' },
+  { key: 'notFoundTitle', group: 'Page not found', label: 'Title', text: 'Page not found' },
+  { key: 'notFoundText', group: 'Page not found', label: 'Message', text: 'The page you are looking for does not exist or has been moved.' },
+  { key: 'notFoundButton', group: 'Page not found', label: 'Button', text: 'Return Home' },
+] as const
+export type LabelKey = (typeof labelSpecs)[number]['key']
+
+const labels = z.object(Object.fromEntries(labelSpecs.map((l) => [l.key, z.string().trim().max(160).transform((v) => v || l.text).default(l.text)])) as Record<LabelKey, z.ZodDefault<z.ZodEffects<z.ZodString, string, string>>>)
+
 export const siteSettings = z.object({
   brand: z.object({ name: z.string().trim().min(1).max(40).default('Volta'), tagline: z.string().trim().max(160).default(''), logo: imageRef.default(emptyImage()) }).default({}),
   contact: z.object({ phone: z.string().trim().max(30).default(''), email: z.string().trim().max(120).default(''), whatsapp: z.string().trim().max(20).default(''), address: z.string().trim().max(300).default('') }).default({}),
@@ -102,6 +126,7 @@ export const siteSettings = z.object({
     pincodes: z.array(z.string().regex(/^[1-9]\d{5}$/)).max(5000).default([]),
     shippingText: z.string().trim().max(600).default(''),
   }).default({}),
+  labels: labels.default({}),
   seo: z.object({ titleSuffix: z.string().trim().max(60).default(' — Volta'), defaultDescription: z.string().trim().max(300).default(''), defaultImage: imageRef.default(emptyImage()) }).default({}),
 })
 export type SiteSettings = z.infer<typeof siteSettings>
@@ -145,6 +170,18 @@ export const settingsDefinition: { label: string; description: string; fields: F
         { key: 'titleSuffix', label: 'Title ending', type: 'text', hint: 'Added to page titles, e.g. "— Volta".' },
         { key: 'defaultDescription', label: 'Default description', type: 'textarea', hint: 'Used where a page has no description of its own.' },
       ],
+    },
+  ],
+}
+
+/** The "Text & labels" form: the small messages and button names that are not part of a page. Saved with the settings. */
+export const labelsDefinition: { label: string; description: string; fields: FieldSpec[] } = {
+  label: 'Text & labels',
+  description: 'Button names and short messages around the shop, such as the "Not found" page or the delivery checker. Leave a box empty to go back to the standard wording.',
+  fields: [
+    {
+      key: 'labels', label: 'Wording', type: 'group',
+      fields: labelSpecs.map((l) => ({ key: l.key, label: `${l.group}: ${l.label}`, type: 'text' as const, hint: `Standard wording: ${l.text}` })),
     },
   ],
 }

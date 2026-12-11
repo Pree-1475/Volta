@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { fetchMedia, fileSize, uploadMedia, type MediaItem } from '../ui/media'
+import { PageHeader } from '../ui/PageHeader'
+import { useToast } from '../ui/Toast'
 
 const PAGE = 48
 
 export function MediaLibrary() {
   const qc = useQueryClient()
+  const toast = useToast()
   const [search, setSearch] = useState('')
   const [limit, setLimit] = useState(PAGE)
   const [error, setError] = useState('')
@@ -15,11 +18,12 @@ export function MediaLibrary() {
   const items = data?.items ?? []
 
   const refresh = () => qc.invalidateQueries({ queryKey: ['media'] })
-  const run = async (action: () => Promise<unknown>) => {
+  const run = async (action: () => Promise<unknown>, done?: string) => {
     setError('')
     try {
       await action()
       await refresh()
+      if (done) toast(done)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong')
     }
@@ -28,28 +32,27 @@ export function MediaLibrary() {
   const upload = async (files: FileList | null) => {
     if (!files?.length) return
     setUploading(true)
-    for (const file of Array.from(files)) await run(() => uploadMedia(file))
+    for (const file of Array.from(files)) await run(() => uploadMedia(file), `${file.name} uploaded`)
     setUploading(false)
   }
 
   const saveAlt = (item: MediaItem, alt: string) => {
-    if (alt.trim() !== item.altDefault) void run(() => api(`/media/${item.id}`, { method: 'PATCH', body: JSON.stringify({ altDefault: alt }) }))
+    if (alt.trim() !== item.altDefault) void run(() => api(`/media/${item.id}`, { method: 'PATCH', body: JSON.stringify({ altDefault: alt }) }), 'Description saved')
   }
 
   const remove = (item: MediaItem) => {
-    if (window.confirm(`Delete ${item.filename}? This cannot be undone.`)) void run(() => api(`/media/${item.id}`, { method: 'DELETE' }))
+    if (window.confirm(`Delete ${item.filename}? This cannot be undone.`)) void run(() => api(`/media/${item.id}`, { method: 'DELETE' }), 'Image deleted')
   }
 
   return (
     <div>
-      <div className="adm-head">
-        <h1>Media Library</h1>
+      <PageHeader title="Media library" lede="Every photo used on the shop. Upload once, then pick it in products, categories and pages. A good description helps people using screen readers and helps Google.">
         <label className="adm-btn adm-btn--primary">
           {uploading ? 'Uploading…' : 'Upload Images'}
           <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple hidden disabled={uploading} onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
         </label>
-      </div>
-      {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+      </PageHeader>
+      {error && <p role="alert" className="adm-error">{error}</p>}
       <div className="adm-card">
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
           <input type="search" className="adm-input" style={{ maxWidth: 300 }} placeholder="Search by name or description…" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE) }} />
