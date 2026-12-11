@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { eq } from 'drizzle-orm'
 import { toPaise } from '@volta/shared'
 import { loadConfig } from '../../config'
-import { createDb } from '../client'
+import { createDb, type Executor } from '../client'
 import {
   categories,
   collectionProducts,
@@ -27,7 +27,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ASSETS_DIR = path.resolve(__dirname, '../../../seed-assets/photos')
 
 async function ensureMedia(
-  db: ReturnType<typeof createDb>['db'],
+  db: Executor,
   storage: Storage,
   relPath: string,
   alt: string,
@@ -36,7 +36,7 @@ async function ensureMedia(
   const [existing] = await db.select({ id: media.id }).from(media).where(eq(media.filename, filename)).limit(1)
   if (existing) return existing.id
   const buf = await fs.readFile(path.join(ASSETS_DIR, relPath))
-  const row = await uploadImage(db, storage, { buffer: buf, filename, mimetype: 'image/jpeg', altDefault: alt })
+  const row = await uploadImage(db, storage, { buffer: buf, filename }, null)
   return row.id
 }
 
@@ -66,11 +66,10 @@ async function main() {
 
     // 2. Categories
     const finishesGroup = {
-      key: 'finish',
       label: 'Finish',
-      options: [
-        { label: 'Yellow Gold', value: 'yellow-gold', swatch: '#D4AF37' },
-        { label: 'Rose Gold', value: 'rose-gold', swatch: '#E0BFB8' },
+      values: [
+        { label: 'Yellow Gold', swatch: '#D4AF37' },
+        { label: 'Rose Gold', swatch: '#E0BFB8' },
       ],
     }
     const jewelCare =
@@ -88,7 +87,7 @@ async function main() {
         img: 'categories/rings.jpg',
         status: 'active' as const,
         sortOrder: 0,
-        optionGroups: [{ key: 'size', label: 'Ring Size', options: ['12', '13', '14', '15', '16', '17'].map((s) => ({ label: s, value: s })) }, finishesGroup],
+        optionGroups: [{ label: 'Ring Size', values: ['12', '13', '14', '15', '16', '17'].map((s) => ({ label: s })) }, finishesGroup],
         careText: jewelCare,
         certificateText: jewelCert,
       },
@@ -99,7 +98,7 @@ async function main() {
         img: 'categories/necklaces.jpg',
         status: 'active' as const,
         sortOrder: 1,
-        optionGroups: [{ key: 'length', label: 'Chain Length', options: ['16"', '18"', '20"'].map((s) => ({ label: s, value: s })) }, finishesGroup],
+        optionGroups: [{ label: 'Chain Length', values: ['16"', '18"', '20"'].map((s) => ({ label: s })) }, finishesGroup],
         careText: jewelCare,
         certificateText: jewelCert,
       },
@@ -110,7 +109,7 @@ async function main() {
         img: 'categories/women.jpg',
         status: 'active' as const,
         sortOrder: 2,
-        optionGroups: [{ key: 'length', label: 'Length', options: ['6.5"', '7"', '7.5"'].map((s) => ({ label: s, value: s })) }, finishesGroup],
+        optionGroups: [{ label: 'Length', values: ['6.5"', '7"', '7.5"'].map((s) => ({ label: s })) }, finishesGroup],
         careText: jewelCare,
         certificateText: jewelCert,
       },

@@ -16,7 +16,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 describe('Volta API', () => {
   let pg: PGlite
   let server: PGLiteSocketServer
-  let app: Awaited<ReturnType<typeof buildApp>>['app']
+  let app: Awaited<ReturnType<typeof buildApp>>
   let closeDb: () => Promise<void>
   let cookie = ''
   let csrf = ''
