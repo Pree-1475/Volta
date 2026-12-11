@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { DndContext, closestCenter, type DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -6,6 +6,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { blockDefinitions, type Block, type PageTemplate } from '@volta/shared'
 import { api } from '../api/client'
 import { FieldRenderer } from '../ui/FieldRenderer'
+import { message } from './Resource'
 
 interface PageSummary {
   id: string
@@ -67,6 +68,9 @@ function SortableBlockRow({
   )
 }
 
+const RESERVED = ['home', 'collections']
+const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+
 export function Pages() {
   const qc = useQueryClient()
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -76,6 +80,33 @@ export function Pages() {
   const [addOpen, setAddOpen] = useState(false)
   const [error, setError] = useState('')
   const iframeRef = useRef<HTMLIFrameElement>(null)
+
+  const [newPage, setNewPage] = useState<{ title: string; slug: string; template: PageTemplate } | null>(null)
+
+  const createPage = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!newPage) return
+    setError('')
+    try {
+      const row = await api<{ id: string }>('/pages', { method: 'POST', body: JSON.stringify(newPage) })
+      await qc.invalidateQueries({ queryKey: ['pages'] })
+      setNewPage(null)
+      setEditingId(row.id)
+    } catch (err) {
+      setError(message(err))
+    }
+  }
+
+  const removePage = async (page: PageSummary) => {
+    if (!window.confirm(`Delete the page "${page.title}" (/${page.slug})? This cannot be undone.`)) return
+    setError('')
+    try {
+      await api(`/pages/${page.id}`, { method: 'DELETE' })
+      await qc.invalidateQueries({ queryKey: ['pages'] })
+    } catch (err) {
+      setError(message(err))
+    }
+  }
 
   const { data: list } = useQuery({
     queryKey: ['pages'],
@@ -270,7 +301,23 @@ export function Pages() {
     <div>
       <div className="adm-head">
         <h1>Pages</h1>
+        <button type="button" className="adm-btn adm-btn--primary" onClick={() => { setError(''); setNewPage({ title: '', slug: '', template: 'content' }) }}>+ New Page</button>
       </div>
+      {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
+      {newPage && (
+        <form className="adm-card" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 16 }} onSubmit={createPage}>
+          <div className="adm-field" style={{ margin: 0 }}>
+            <label htmlFor="np-title">Title</label>
+            <input id="np-title" className="adm-input" value={newPage.title} onChange={(e) => setNewPage({ ...newPage, title: e.target.value, slug: newPage.slug || slugify(e.target.value) })} required />
+          </div>
+          <div className="adm-field" style={{ margin: 0 }}>
+            <label htmlFor="np-slug">Address</label>
+            <input id="np-slug" className="adm-input" value={newPage.slug} onChange={(e) => setNewPage({ ...newPage, slug: e.target.value })} required />
+          </div>
+          <button type="submit" className="adm-btn adm-btn--primary">Create</button>
+          <button type="button" className="adm-btn" onClick={() => setNewPage(null)}>Cancel</button>
+        </form>
+      )}
       <div className="adm-card">
         <table className="adm-table">
           <thead>
@@ -283,7 +330,10 @@ export function Pages() {
                 <td>/{p.slug}</td>
                 <td>{p.template}</td>
                 <td><span className={`adm-badge ${p.publishedVersionId ? 'adm-badge--active' : 'adm-badge--draft'}`}>{p.publishedVersionId ? 'Published' : 'Draft'}</span></td>
-                <td><button type="button" className="adm-btn" onClick={() => setEditingId(p.id)}>Edit</button></td>
+                <td style={{ display: 'flex', gap: 6 }}>
+                  <button type="button" className="adm-btn" onClick={() => setEditingId(p.id)}>Edit</button>
+                  {!RESERVED.includes(p.slug) && <button type="button" className="adm-btn adm-btn--danger" onClick={() => void removePage(p)}>Delete</button>}
+                </td>
               </tr>
             ))}
           </tbody>

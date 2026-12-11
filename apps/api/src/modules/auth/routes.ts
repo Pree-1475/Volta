@@ -3,7 +3,7 @@ import { eq, lt } from 'drizzle-orm'
 import { changePasswordInput, loginInput } from '@volta/shared'
 import { sessions, users } from '../../db/schema'
 import { audit } from '../../lib/audit'
-import { badRequest, HttpError, unauthorized } from '../../lib/http'
+import { badRequest, HttpError } from '../../lib/http'
 import { hashPassword, verifyPassword } from '../../lib/password'
 import { randomToken, sha256 } from '../../lib/tokens'
 import { SESSION_COOKIE } from '../../plugins/auth'
@@ -61,7 +61,7 @@ export async function accountRoutes(app: FastifyInstance) {
   app.post('/auth/change-password', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
     const { currentPassword, newPassword } = changePasswordInput.parse(req.body)
     const [user] = await app.db.select().from(users).where(eq(users.id, req.user!.id)).limit(1)
-    if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) throw unauthorized('Current password is incorrect')
+    if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) throw badRequest('Current password is incorrect')
     if (currentPassword === newPassword) throw badRequest('Choose a different password')
     await app.db.update(users).set({ passwordHash: await hashPassword(newPassword), updatedAt: new Date() }).where(eq(users.id, user.id))
     // Sign out every other device.

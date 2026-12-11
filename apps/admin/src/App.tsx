@@ -7,9 +7,11 @@ import { Dashboard } from './screens/Dashboard'
 import { Products } from './screens/Products'
 import { Pages } from './screens/Pages'
 import { Site } from './screens/Site'
-import { Categories, Collections, Filters } from './screens/CatalogueScreens'
+import { Categories, Collections, Filters, Redirects, Reviews } from './screens/resources'
 import { MediaLibrary } from './screens/Media'
-import { Account, Audience, AuditLog, Redirects, Reviews, Users } from './screens/SystemScreens'
+import { Audience, AuditLog } from './screens/SystemScreens'
+import { Account } from './screens/Account'
+import { Users } from './screens/Users'
 import './styles/admin.css'
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -77,7 +79,7 @@ export function App() {
               <Route path="/reviews" element={<Reviews />} />
               <Route path="/redirects" element={<Redirects />} />
               <Route path="/audience" element={<Audience />} />
-              <Route path="/users" element={<Users />} />
+              <Route path="/users" element={<Users currentUsername={user.username} />} />
               <Route path="/audit" element={<AuditLog />} />
               <Route path="/account" element={<Account user={user} onLogout={logout} />} />
             </Routes>

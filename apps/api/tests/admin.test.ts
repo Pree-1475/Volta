@@ -8,6 +8,13 @@ afterAll(async () => { await t.close() })
 const publicGet = (url: string) => t.app.inject({ method: 'GET', url: `/api/public${url}` })
 
 describe('auth', () => {
+  it('refuses a password change when the current password is wrong, without signing the user out', async () => {
+    const res = await t.admin('POST', '/auth/change-password', { currentPassword: 'not-the-password', newPassword: 'a-brand-new-password' })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().error.message).toBe('Current password is incorrect')
+    expect((await t.admin('GET', '/auth/me')).statusCode).toBe(200)
+  })
+
   it('signs in with an ID (not an email), ignoring letter case', async () => {
     const ok = await t.app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: { username: ` ${OWNER.username.toUpperCase()} `, password: OWNER.password } })
     expect(ok.statusCode).toBe(200)

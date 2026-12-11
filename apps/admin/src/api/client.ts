@@ -33,13 +33,14 @@ export async function api<T = unknown>(path: string, init: RequestInit = {}): Pr
   }
 
   const res = await fetch(`/api/admin${path}`, { ...init, headers, credentials: 'include' })
-  if (res.status === 401) {
-    onUnauthorized?.()
-    throw new ApiClientError(401, 'Session expired')
-  }
   if (res.status === 204) return undefined as T
 
   const data = await res.json().catch(() => ({}))
+  // Only a missing or expired session means "sign in again"; a wrong password is an ordinary error to show.
+  if (res.status === 401 && data?.error?.code === 'unauthorized') {
+    onUnauthorized?.()
+    throw new ApiClientError(401, 'Session expired')
+  }
   if (!res.ok) {
     throw new ApiClientError(res.status, data?.error?.message || `Error ${res.status}`, data?.error?.code, data?.error?.fields)
   }

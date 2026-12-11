@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { MediaPickerModal } from '../ui/MediaPickerModal'
+import { message } from './Resource'
 
 interface ProductRow {
   id: string
@@ -93,7 +94,39 @@ export function Products() {
       await qc.invalidateQueries({ queryKey: ['products'] })
       setEditing(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Save failed')
+      setError(message(err))
+    }
+  }
+
+  const remove = async () => {
+    if (!editing?.id || !window.confirm(`Delete ${editing.name}? This cannot be undone. (To hide it instead, set it to Draft.)`)) return
+    try {
+      await api(`/products/${editing.id}`, { method: 'DELETE' })
+      await qc.invalidateQueries({ queryKey: ['products'] })
+      setEditing(null)
+    } catch (err) {
+      setError(message(err))
+    }
+  }
+
+  const importCsv = async (file: File | undefined) => {
+    if (!file) return
+    setError('')
+    try {
+      const csv = await file.text()
+      const post = (dryRun: boolean) => api<{ results: Array<{ row: number; slug: string; action: string; message?: string }> }>('/products/import', { method: 'POST', body: JSON.stringify({ csv, dryRun }) })
+      const { results } = await post(true)
+      const bad = results.filter((r) => r.action === 'error')
+      const summary = `${results.length - bad.length} products can be imported (${results.filter((r) => r.action === 'update').length} updates).`
+      if (bad.length) {
+        setError(`${summary} ${bad.length} rows have problems, so nothing was imported: ${bad.slice(0, 5).map((r) => `row ${r.row} (${r.slug || 'no slug'}): ${r.message}`).join('; ')}`)
+        return
+      }
+      if (!window.confirm(`${summary} Import now?`)) return
+      await post(false)
+      await qc.invalidateQueries({ queryKey: ['products'] })
+    } catch (err) {
+      setError(message(err))
     }
   }
 
@@ -111,6 +144,7 @@ export function Products() {
           <h1>{editing.id ? `Edit: ${editing.name}` : 'New Product'}</h1>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" className="adm-btn" onClick={() => setEditing(null)}>Cancel</button>
+            {editing.id && <button type="button" className="adm-btn adm-btn--danger" onClick={remove}>Delete</button>}
             <button type="button" className="adm-btn adm-btn--primary" onClick={save}>Save Product</button>
           </div>
         </div>
@@ -213,12 +247,17 @@ export function Products() {
         <h1>Products</h1>
         <div style={{ display: 'flex', gap: 8 }}>
           <a href="/api/admin/products/export" className="adm-btn">Export CSV</a>
+          <label className="adm-btn">
+            Import CSV
+            <input type="file" accept=".csv,text/csv" hidden onChange={(e) => { void importCsv(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
           <button type="button" className="adm-btn adm-btn--primary" onClick={() => setEditing(emptyProduct(cats?.items?.[0]?.id || ''))}>
             + New Product
           </button>
         </div>
       </div>
 
+      {error && <p role="alert" style={{ color: 'var(--color-danger)', marginBottom: 12 }}>{error}</p>}
       <div className="adm-card" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
         <input className="adm-input" style={{ maxWidth: 260 }} placeholder="Search products..." value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="adm-select" style={{ maxWidth: 160 }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api } from './client'
+import { api, setUnauthorizedHandler } from './client'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -18,5 +18,21 @@ describe('api client', () => {
 
   it('sends JSON content type with a JSON body', async () => {
     expect((await sentHeaders({ method: 'PUT', body: '{}' }))['Content-Type']).toBe('application/json')
+  })
+
+  it('shows a wrong password as an error instead of treating it as an expired session', async () => {
+    const expired = vi.fn()
+    setUnauthorizedHandler(expired)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'invalid_credentials', message: 'Incorrect ID or password' } }), { status: 401 })))
+    await expect(api('/auth/login', { method: 'POST', body: '{}' })).rejects.toThrow('Incorrect ID or password')
+    expect(expired).not.toHaveBeenCalled()
+  })
+
+  it('signs the user out when the session has expired', async () => {
+    const expired = vi.fn()
+    setUnauthorizedHandler(expired)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { code: 'unauthorized', message: 'Please sign in' } }), { status: 401 })))
+    await expect(api('/pages')).rejects.toThrow('Session expired')
+    expect(expired).toHaveBeenCalled()
   })
 })
