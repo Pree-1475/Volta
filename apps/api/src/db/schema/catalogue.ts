@@ -13,6 +13,8 @@ export const categories = pgTable('categories', {
   imageId: uuid('image_id').references(() => media.id, { onDelete: 'set null' }),
   status: statusCol(),
   sortOrder: integer('sort_order').notNull().default(0),
+  /** Picked by the owner to be shown first on the home page and the shop page (Featured screen in the admin). */
+  featured: boolean('featured').notNull().default(false),
   /** Size / length / finish selectors shown on the product page. They do not change price. */
   optionGroups: jsonb('option_groups').$type<OptionGroup[]>().notNull().default([]),
   careText: text('care_text').notNull().default(''),

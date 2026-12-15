@@ -210,6 +210,7 @@ export async function listPublicCategories(db: Executor, storage: Storage) {
       name: c.name,
       description: c.description,
       href: `/collections/${c.slug}`,
+      featured: c.featured,
       image: m ? toResolvedImage(storage, m, c.name) : null,
     }
   })

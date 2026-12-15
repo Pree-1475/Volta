@@ -189,3 +189,37 @@ describe('data migration 0004', () => {
     expect(cleaned.attributes).toEqual({ style: ['Temple'] })
   })
 })
+
+describe('featured picks', () => {
+  it('saves products and categories in order, and everything that shows them follows that order', async () => {
+    const some = (await t.admin('GET', '/products?limit=3')).json().items as Array<{ id: string; slug: string }>
+    const cats = (await t.admin('GET', '/categories')).json().items as Array<{ id: string; slug: string }>
+    const order = [some[2]!, some[0]!]
+    const saved = await t.admin('PUT', '/featured', { productIds: order.map((p) => p.id), categoryIds: [cats[1]!.id, cats[0]!.id] })
+    expect(saved.statusCode).toBe(200)
+    expect(saved.json().products.map((p: { id: string }) => p.id)).toEqual(order.map((p) => p.id))
+    expect(saved.json().categories.map((x: { id: string }) => x.id)).toEqual([cats[1]!.id, cats[0]!.id])
+
+    expect(slugs((await list('?sort=featured&limit=2')).body.items)).toEqual(order.map((p) => p.slug))
+    const [grid] = await resolveBlocks(t.db, t.app.storage, [{ id: 'g', type: 'category_grid', visible: true, props: { source: 'featured', items: [] } }] as never)
+    const cards = (grid!.data as { items: Array<{ link: string; image: { src: string } }> }).items
+    expect(cards.map((c) => c.link)).toEqual([`/collections/${cats[1]!.slug}`, `/collections/${cats[0]!.slug}`])
+    expect(cards.every((c) => !!c.image.src)).toBe(true)
+
+    // Saving a shorter list un-features the rest.
+    await t.admin('PUT', '/featured', { productIds: [order[0]!.id], categoryIds: [] })
+    expect((await list('?featured=true')).body.total).toBe(1)
+    expect((await t.admin('PUT', '/featured', { productIds: ['00000000-0000-4000-8000-000000000000'], categoryIds: [] })).statusCode).toBe(400)
+  })
+
+  it('lets the shop page hold the featured rows, and a hand-built grid still needs cards', async () => {
+    const { validateBlocks } = await import('@volta/shared')
+    const featuredRows = [
+      { id: 'a', type: 'category_grid', visible: true, props: { eyebrow: '', heading: 'Shop by category', source: 'featured', items: [] } },
+      { id: 'b', type: 'product_carousel', visible: true, props: { heading: 'Featured pieces', sourceType: 'featured', limit: 12 } },
+    ]
+    expect(validateBlocks(featuredRows as never, 'collection')).toEqual([])
+    const empty = [{ id: 'a', type: 'category_grid', visible: true, props: { source: 'manual', items: [] } }]
+    expect(validateBlocks(empty as never, 'home').length).toBeGreaterThan(0)
+  })
+})

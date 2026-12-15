@@ -48,9 +48,10 @@ export default function Footer() {
           )}
         </div>
         {footer.columns.map((col) => (
-          <div key={col.heading}>
+          <div key={col.heading} className={col.links.length > 5 ? 'col-span-2 md:col-span-1' : ''}>
             <p className="text-[11px] tracking-[0.3em] uppercase text-gold mb-5">{col.heading}</p>
-            <ul className="grid gap-3">
+            {/* A long list reads better as two short columns than one tall one. */}
+            <ul className={`grid gap-3 ${col.links.length > 5 ? 'grid-cols-2 gap-x-6 md:grid-flow-col md:grid-rows-[repeat(var(--rows),auto)]' : ''}`} style={{ '--rows': Math.ceil(col.links.length / 2) }}>
               {col.links.map((l) => (
                 <li key={l.label}><Link to={l.link} className="text-sm text-ink/70 hover:text-ink transition-colors">{l.label}</Link></li>
               ))}

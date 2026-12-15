@@ -33,8 +33,10 @@ function HeroBlock({ props }) {
   return <div style={{ '--hero-panels': panels.length }}><Hero panels={panels} /></div>
 }
 
-function CategoryGridBlock({ props }) {
-  const categories = props.items.map((it) => ({ slug: it.label, label: it.label, href: it.link, image: it.image }))
+function CategoryGridBlock({ props, data }) {
+  const cards = data?.items ?? props.items // the owner's Featured categories, or the cards built by hand
+  const categories = cards.map((it) => ({ slug: it.label, label: it.label, href: it.link, image: it.image }))
+  if (!categories.length) return null
   return <ShopByCategory eyebrow={props.eyebrow} heading={props.heading} categories={categories} />
 }
 

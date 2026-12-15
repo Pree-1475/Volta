@@ -1,8 +1,8 @@
-import { and, desc, eq, inArray } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray } from 'drizzle-orm'
 import type { Block } from '@volta/shared'
 import type { Executor } from '../db/client'
 import { categories, products, reviews } from '../db/schema'
-import { collectMediaIds, loadMedia, resolveImageRefs } from '../modules/media/service'
+import { collectMediaIds, loadMedia, resolveImageRefs, toResolvedImage } from '../modules/media/service'
 import { buildProductSummaries, queryProducts, type ProductQuery, type ProductRow, type ProductSummary } from './catalogue'
 import type { Storage } from './storage'
 
@@ -30,6 +30,21 @@ const firstOf = async (db: Executor, limit: number, query: Partial<ProductQuery>
 
 /** Server-side data a block needs beyond its own props (live products, reviews, ...). */
 const dataResolvers: Record<string, (ctx: Ctx, props: Props) => Promise<unknown>> = {
+  /** Cards for the owner's Featured categories, in their order. A category with no picture of its own shows its first product. */
+  async category_grid({ db, storage }, props) {
+    if (props.source !== 'featured') return undefined
+    const rows = await db.select().from(categories).where(and(eq(categories.featured, true), eq(categories.status, 'active'))).orderBy(asc(categories.sortOrder), asc(categories.name)).limit(12)
+    const own = await loadMedia(db, rows.map((r) => r.imageId))
+    const cards = await Promise.all(
+      rows.map(async (c) => {
+        const m = c.imageId ? own.get(c.imageId) : undefined
+        const image = m ? toResolvedImage(storage, m, c.name) : (await summariesFor({ db, storage }, await firstOf(db, 1, { categories: [c.slug] })))[0]?.image ?? null
+        return image ? { label: c.name, link: `/collections/${c.slug}`, image } : null
+      }),
+    )
+    return { items: cards.filter((x) => x !== null) }
+  },
+
   async product_carousel(ctx, props) {
     const { db } = ctx
     const source = text(props.sourceType)

@@ -5,6 +5,7 @@ import { auditRoutes } from './modules/audit/routes'
 import { categoryRoutes } from './modules/categories/routes'
 import { collectionRoutes } from './modules/collections/routes'
 import { dashboardRoutes } from './modules/dashboard/routes'
+import { featuredRoutes } from './modules/featured/routes'
 import { filterRoutes } from './modules/filters/routes'
 import { globalRoutes } from './modules/globals/routes'
 import { mediaRoutes } from './modules/media/routes'
@@ -36,6 +37,7 @@ export async function registerRoutes(app: FastifyInstance) {
         await secured.register(categoryRoutes)
         await secured.register(collectionRoutes)
         await secured.register(dashboardRoutes)
+        await secured.register(featuredRoutes)
         await secured.register(filterRoutes)
         await secured.register(globalRoutes)
         await secured.register(mediaRoutes)

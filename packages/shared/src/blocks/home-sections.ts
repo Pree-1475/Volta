@@ -1,23 +1,29 @@
 import { z } from 'zod'
 import { emptyImage, href, imageRef, requiredImage, slug } from '../common'
-import { defineBlock, GENERAL } from './define'
+import { ALL, defineBlock, GENERAL } from './define'
 
 // ---- Shop by category ------------------------------------------------------
 export const categoryGrid = defineBlock({
   type: 'category_grid',
   label: 'Shop by category',
-  description: 'A scrolling row of image cards that link to categories or any page.',
-  templates: GENERAL,
-  schema: z.object({
-    eyebrow: z.string().trim().max(60).default(''),
-    heading: z.string().trim().max(120).default(''),
-    items: z.array(z.object({ label: z.string().trim().min(1).max(60), link: href, image: requiredImage })).min(1).max(12),
-  }),
+  description: 'A scrolling row of image cards. Show your Featured categories (chosen under Shop → Featured), or build the cards by hand.',
+  templates: ALL,
+  schema: z
+    .object({
+      eyebrow: z.string().trim().max(60).default(''),
+      heading: z.string().trim().max(120).default(''),
+      source: z.enum(['featured', 'manual']).default('manual'),
+      items: z.array(z.object({ label: z.string().trim().min(1).max(60), link: href, image: requiredImage })).max(12).default([]),
+    })
+    .superRefine((v, ctx) => {
+      if (v.source === 'manual' && v.items.length === 0) ctx.addIssue({ code: 'custom', path: ['items'], message: 'Add at least one card' })
+    }),
   fields: [
     { key: 'eyebrow', label: 'Small heading above', type: 'text' },
     { key: 'heading', label: 'Heading', type: 'text' },
+    { key: 'source', label: 'Cards come from', type: 'select', options: [{ value: 'featured', label: 'Featured categories (Shop → Featured)' }, { value: 'manual', label: 'Cards I build by hand' }] },
     {
-      key: 'items', label: 'Cards', type: 'list', itemLabel: 'Card', min: 1, max: 12, itemTitleKey: 'label',
+      key: 'items', label: 'Cards', type: 'list', itemLabel: 'Card', min: 0, max: 12, itemTitleKey: 'label', showIf: { key: 'source', equals: 'manual' },
       newItem: () => ({ label: 'New category', link: '/collections', image: emptyImage() }),
       fields: [
         { key: 'label', label: 'Label', type: 'text' },
@@ -26,15 +32,15 @@ export const categoryGrid = defineBlock({
       ],
     },
   ],
-  defaults: { eyebrow: 'Shop by Category', heading: 'Explore Our Collections', items: [{ label: 'Rings', link: '/collections/rings', image: emptyImage() }] },
+  defaults: { eyebrow: 'Shop by Category', heading: 'Explore Our Collections', source: 'featured', items: [] },
 })
 
 // ---- Product carousel (best sellers, new arrivals, ...) --------------------
 export const productCarousel = defineBlock({
   type: 'product_carousel',
   label: 'Product carousel',
-  description: 'A scrolling row of product cards. Pick products by hand, or pull from a collection, a category, or the products you have starred as Featured.',
-  templates: GENERAL,
+  description: 'A scrolling row of product cards. Show your Featured products (chosen under Shop → Featured), a collection, a category, or hand-picked products.',
+  templates: ALL,
   schema: z
     .object({
       heading: z.string().trim().max(120).default(''),
@@ -55,13 +61,13 @@ export const productCarousel = defineBlock({
     { key: 'heading', label: 'Heading', type: 'text' },
     { key: 'linkLabel', label: 'Link text', type: 'text', hint: 'e.g. Browse Collection' },
     { key: 'link', label: 'Link', type: 'link' },
-    { key: 'sourceType', label: 'Products come from', type: 'select', options: [{ value: 'collection', label: 'A collection' }, { value: 'category', label: 'A category' }, { value: 'featured', label: 'Featured products (starred in Products)' }, { value: 'manual', label: 'Hand-picked products' }] },
+    { key: 'sourceType', label: 'Products come from', type: 'select', options: [{ value: 'collection', label: 'A collection' }, { value: 'category', label: 'A category' }, { value: 'featured', label: 'Featured products (Shop → Featured)' }, { value: 'manual', label: 'Hand-picked products' }] },
     { key: 'collectionSlug', label: 'Collection', type: 'collectionRef', showIf: { key: 'sourceType', equals: 'collection' } },
     { key: 'categorySlug', label: 'Category', type: 'categoryRef', showIf: { key: 'sourceType', equals: 'category' } },
     { key: 'productIds', label: 'Products', type: 'productList', showIf: { key: 'sourceType', equals: 'manual' } },
     { key: 'limit', label: 'Maximum products', type: 'number' },
   ],
-  defaults: { heading: 'Best Sellers', linkLabel: 'Browse Collection', link: '/collections/best-sellers', sourceType: 'collection', productIds: [], collectionSlug: 'best-sellers', categorySlug: '', limit: 12 },
+  defaults: { heading: 'Featured pieces', linkLabel: 'Shop all', link: '/collections', sourceType: 'featured', productIds: [], collectionSlug: '', categorySlug: '', limit: 12 },
 })
 
 // ---- Trust bar (content comes from the shared "trust" global) ---------------

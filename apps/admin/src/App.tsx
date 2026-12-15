@@ -10,6 +10,7 @@ import { Products } from './screens/products/Products'
 import { Pages } from './screens/Pages'
 import { Site } from './screens/Site'
 import { Categories, Collections, Filters, Redirects } from './screens/resources'
+import { FeaturedScreen } from './screens/Featured'
 import { Reviews } from './screens/Reviews'
 import { MediaLibrary } from './screens/Media'
 import { Audience, AuditLog } from './screens/SystemScreens'
@@ -20,7 +21,7 @@ import './styles/admin.css'
 const NAV: Array<{ to: string; label: string } | { group: string; items: Array<{ to: string; label: string; ownerOnly?: boolean }> }> = [
   { to: '/', label: 'Dashboard' },
   { to: '/guide', label: 'Site Guide' },
-  { group: 'Shop', items: [{ to: '/products', label: 'Products' }, { to: '/categories', label: 'Categories' }, { to: '/collections', label: 'Collections' }, { to: '/filters', label: 'Filters' }, { to: '/reviews', label: 'Reviews' }] },
+  { group: 'Shop', items: [{ to: '/products', label: 'Products' }, { to: '/featured', label: 'Featured' }, { to: '/categories', label: 'Categories' }, { to: '/collections', label: 'Collections' }, { to: '/filters', label: 'Filters' }, { to: '/reviews', label: 'Reviews' }] },
   { group: 'Content', items: [{ to: '/pages', label: 'Pages' }, { to: '/media', label: 'Media' }, { to: '/site', label: 'Site & Globals' }] },
   { group: 'Customers', items: [{ to: '/audience', label: 'Audience' }] },
   { group: 'Settings', items: [{ to: '/redirects', label: 'Redirects' }, { to: '/users', label: 'Users', ownerOnly: true }, { to: '/audit', label: 'Audit Log' }, { to: '/account', label: 'Account' }] },
@@ -101,6 +102,7 @@ export function App() {
               <Route path="/guide" element={<Guide />} />
               <Route path="/pages" element={<Pages />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/featured" element={<FeaturedScreen />} />
               <Route path="/categories" element={<Categories />} />
               <Route path="/collections" element={<Collections />} />
               <Route path="/filters" element={<Filters />} />

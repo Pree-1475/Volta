@@ -20,11 +20,13 @@ function PageTitle() {
 export default function Collections() {
   const { slug } = useParams()
   const { data } = usePage('collections')
+  // The "featured" rows belong to the main shop page; inside one category they would only push its products down.
+  const blocks = (data?.blocks || []).filter((b) => !slug || (b.type !== 'category_grid' && b.type !== 'product_carousel'))
   return (
     <main id="main" tabIndex={-1} className="col-page outline-none">
       <ListingProvider slug={slug}>
         <PageTitle />
-        <BlockRenderer blocks={data?.blocks || []} />
+        <BlockRenderer blocks={blocks} />
       </ListingProvider>
     </main>
   )

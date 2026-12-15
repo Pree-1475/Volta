@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { FieldProps } from './types'
 
-interface Hit { id: string; name: string; price: number; category: { name: string } | null }
+export interface Hit { id: string; name: string; price: number; category: { name: string } | null }
 const SHOWN = 30
 
 function useDebounced(value: string, ms = 250) {
@@ -24,7 +24,7 @@ function useNames(ids: string[]) {
 }
 
 /** Type to find a product, then click to choose it. Works for a catalogue of any size. */
-function ProductSearch({ label, exclude, onPick }: { label: string; exclude: string[]; onPick: (p: Hit) => void }) {
+export function ProductSearch({ label, exclude, onPick }: { label: string; exclude: string[]; onPick: (p: Hit) => void }) {
   const [text, setText] = useState('')
   const q = useDebounced(text.trim())
   const { data, isFetching } = useQuery({

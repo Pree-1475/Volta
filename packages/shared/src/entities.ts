@@ -25,6 +25,7 @@ export type OptionGroup = z.infer<typeof optionGroup>
 export const categoryInput = z.object({
   slug,
   name: z.string().trim().min(1).max(60),
+  featured: z.boolean().default(false),
   description: z.string().trim().max(600).default(''),
   imageId: optionalId,
   status: status.default('active'),

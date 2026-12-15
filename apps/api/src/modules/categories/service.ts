@@ -23,6 +23,7 @@ export async function createCategory(db: Executor, input: CategoryInput) {
       .values({
         slug: input.slug,
         name: input.name,
+        featured: input.featured,
         description: input.description,
         imageId: input.imageId,
         status: input.status,
@@ -46,6 +47,7 @@ export async function updateCategory(db: Executor, id: string, input: CategoryIn
       .set({
         slug: input.slug,
         name: input.name,
+        featured: input.featured,
         description: input.description,
         imageId: input.imageId,
         status: input.status,

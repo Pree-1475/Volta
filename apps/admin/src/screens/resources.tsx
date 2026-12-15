@@ -13,9 +13,9 @@ const withoutKeys = (form: Row, ...keys: string[]) => Object.fromEntries(Object.
 
 const categories: ResourceConfig = {
   title: 'Categories', singular: 'category', path: '/categories',
-  lede: 'The groups products belong to (Rings, Necklaces…). Each has its own page, picture, and the size or colour choices shoppers pick.',
-  columns: [{ label: 'Name', cell: (r) => <strong>{String(r.name)}</strong> }, { label: 'Address', cell: (r) => `/${String(r.slug)}` }, { label: 'Status', cell: (r) => badge(r.status) }],
-  blank: { name: '', slug: '', description: '', image: { mediaId: null, alt: '' }, status: 'active', sortOrder: 0, optionGroups: [], careText: '', certificateText: '' },
+  lede: 'The groups products belong to (Rings, Necklaces…). Each has its own page, picture, and the size or colour choices shoppers pick. To show categories first on the home and shop pages, use Shop → Featured.',
+  columns: [{ label: 'Name', cell: (r) => <strong>{String(r.name)}</strong> }, { label: 'Address', cell: (r) => `/${String(r.slug)}` }, { label: 'Featured', cell: (r) => (r.featured ? '★ Featured' : '') }, { label: 'Status', cell: (r) => badge(r.status) }],
+  blank: { name: '', slug: '', description: '', image: { mediaId: null, alt: '' }, status: 'active', sortOrder: 0, featured: false, optionGroups: [], careText: '', certificateText: '' },
   sections: [
     {
       title: 'Basics', lede: 'The name and page of this category.',
