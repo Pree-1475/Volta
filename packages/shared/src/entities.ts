@@ -67,7 +67,7 @@ export const productInput = z
     seoTitle: z.string().trim().max(120).default(''),
     seoDescription: z.string().trim().max(300).default(''),
     variants: z.array(variantInput).min(1, 'Add at least one price').max(12),
-    media: z.array(productMediaInput).max(12).default([]),
+    media: z.array(productMediaInput).max(40).default([]),
     collectionIds: z.array(z.string().uuid()).max(30).default([]),
   })
   .superRefine((p, ctx) => {

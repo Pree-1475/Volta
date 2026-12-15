@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { eq, inArray, sql } from 'drizzle-orm'
+import { and, inArray, isNull, notExists, eq, gte, sql } from 'drizzle-orm'
 import { loadConfig } from '../../config'
 import { createStorage } from '../../lib/storage'
 import { createDb } from '../client'
-import { categories, collections, globals, pageVersions, pages } from '../schema'
+import { categories, collections, globals, media, pageVersions, pages, productMedia } from '../schema'
 import { removeReplacedPhotos, syncKushalsPhotos } from './kushals-photos'
 
 /**
@@ -28,6 +28,12 @@ async function main() {
   try {
     const replacedFile = path.join(WORK, 'replaced-media.txt')
     if (process.argv[2] === 'cleanup') {
+      // Photos a stopped run uploaded but never attached to a product: no uploader, new, and used by no product.
+      if (process.env.ORPHANS_SINCE) {
+        const orphans = await db.select({ id: media.id }).from(media).where(and(isNull(media.uploadedBy), gte(media.createdAt, new Date(process.env.ORPHANS_SINCE)), notExists(db.select({ one: sql`1` }).from(productMedia).where(eq(productMedia.mediaId, media.id)))))
+        await fs.appendFile(replacedFile, orphans.map((o) => o.id).join('\n') + '\n')
+        console.log(`${orphans.length} unattached photos from stopped runs added to the clean-up.`)
+      }
       const result = await removeReplacedPhotos(db, replacedFile, async (ids) => {
         const used = new Set<string>()
         const blobs = [
@@ -42,14 +48,20 @@ async function main() {
       })
       console.log(`Removed ${result.removed} replaced photos from the database; ${result.kept} still in use were kept.`)
       for (let i = 0; i < result.folders.length; i += 400) {
-        gcloud(['storage', 'rm', '--recursive', ...result.folders.slice(i, i + 400).map((k) => `gs://${BUCKET}/${k}`)])
+        try {
+          // Folders of photos that never reached the bucket do not exist there; that is fine.
+          gcloud(['storage', 'rm', '--recursive', '--continue-on-error', ...result.folders.slice(i, i + 400).map((k) => `gs://${BUCKET}/${k}`)])
+        } catch { console.log('Some folders were not in the bucket (never uploaded); continuing.') }
       }
       console.log(`Deleted ${result.folders.length} folders from the bucket.`)
       return
     }
 
     const localMedia = path.resolve(config.LOCAL_MEDIA_DIR)
-    const outcome = await syncKushalsPhotos(db, createStorage(config), {
+    // The 1,200px version is the same picture as the original (the source is 1,000-1,200px), so the original is not stored.
+    const files = createStorage(config)
+    const storage = { ...files, put: (key: string, body: Buffer, type: string) => (/\/original\./.test(key) ? Promise.resolve() : files.put(key, body, type)) }
+    const outcome = await syncKushalsPhotos(db, storage, {
       cacheFile: path.join(WORK, 'source-listing.json'),
       replacedFile,
       limit: process.env.PHOTO_LIMIT ? Number(process.env.PHOTO_LIMIT) : undefined,

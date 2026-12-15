@@ -8,11 +8,12 @@ import { uploadImage } from '../../modules/media/service'
 
 const SOURCE = 'https://www.kushals.com/products.json'
 const UA = 'Mozilla/5.0 (compatible; VoltaCatalogueSync/1.0)'
-const MAX_PHOTOS = 12 // the product model holds at most 12
+const MAX_PHOTOS = 40 // the product model holds at most 40; the source's most is 33
 const NEW_PHOTO_MIN_WIDTH = 1000 // anything this wide came from this sync; the document's thumbnails are 300px
-const PRODUCTS_AT_ONCE = 6
+// The database is far away from a laptop (~250 ms a round trip), so work in parallel rather than wait on each step.
+const PRODUCTS_AT_ONCE = 16
 const DOWNLOADS_AT_ONCE = 6
-const CHUNK = 60
+const CHUNK = 160
 
 interface SourceProduct { title: string; handle: string; body_html: string; images: Array<{ src: string; position: number }> }
 export interface PhotoSyncOptions {
@@ -81,12 +82,17 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
   for (const s of source) byTitle.set(s.title, byTitle.has(s.title) ? null : s) // a title used twice is ambiguous: skip it
 
   const rows = await db.select().from(products)
-  const firstPhoto = new Map(
-    (await db.select({ productId: productMedia.productId, mediaId: productMedia.mediaId, width: media.width }).from(productMedia).innerJoin(media, eq(media.id, productMedia.mediaId)).where(eq(productMedia.sortOrder, 0))).map((r) => [r.productId, r]),
-  )
+  const have = new Map<string, { count: number; firstWidth: number }>()
+  for (const r of await db.select({ productId: productMedia.productId, sortOrder: productMedia.sortOrder, width: media.width }).from(productMedia).innerJoin(media, eq(media.id, productMedia.mediaId))) {
+    const h = have.get(r.productId) ?? { count: 0, firstWidth: 0 }
+    h.count++
+    if (r.sortOrder === 0) h.firstWidth = r.width
+    have.set(r.productId, h)
+  }
+  // Needs work when its photo is still the document's thumbnail, or when photos beyond those already loaded exist on the source.
   const todo = rows
-    .map((p) => ({ p, s: byTitle.get(p.name) }))
-    .filter((x): x is { p: typeof rows[number]; s: SourceProduct } => !!x.s && x.s.images.length > 0 && (firstPhoto.get(x.p.id)?.width ?? 0) < NEW_PHOTO_MIN_WIDTH)
+    .map((p) => ({ p, s: byTitle.get(p.name), h: have.get(p.id) ?? { count: 0, firstWidth: 0 } }))
+    .filter((x): x is { p: typeof rows[number]; s: SourceProduct; h: { count: number; firstWidth: number } } => !!x.s && x.s.images.length > 0 && (x.h.firstWidth < NEW_PHOTO_MIN_WIDTH || x.h.count < Math.min(x.s.images.length, MAX_PHOTOS)))
   const unmatched = rows.length - rows.filter((p) => byTitle.get(p.name)).length
   log(`${rows.length} products; ${todo.length} to refresh; ${unmatched} have no match on the source site`)
 
@@ -97,9 +103,11 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
     const chunk = chosen.slice(i, i + CHUNK)
     const uploaded = new Map<string, string[]>()
 
-    await pool(chunk, PRODUCTS_AT_ONCE, async ({ p, s }) => {
+    await pool(chunk, PRODUCTS_AT_ONCE, async ({ p, s, h }) => {
       const ids: string[] = []
-      const urls = s.images.slice(0, MAX_PHOTOS)
+      // Photos already loaded from the source stay; only the ones after them are added.
+      const start = h.firstWidth >= NEW_PHOTO_MIN_WIDTH ? h.count : 0
+      const urls = s.images.slice(start, MAX_PHOTOS)
       const buffers: Array<Buffer | null> = new Array(urls.length).fill(null)
       await pool(urls.map((u, n) => ({ u, n })), DOWNLOADS_AT_ONCE, async ({ u, n }) => {
         try { buffers[n] = Buffer.from(await (await get(u.src)).arrayBuffer()) } catch (e) { log(`  skipped a photo of ${p.name}: ${(e as Error).message}`) }
@@ -107,7 +115,7 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
       for (const [n, body] of buffers.entries()) {
         if (!body) continue
         try {
-          ids.push((await uploadImage(db, storage, { buffer: body, filename: `${s.handle}-${n + 1}.jpg` }, null)).id)
+          ids.push((await uploadImage(db, storage, { buffer: body, filename: `${s.handle}-${start + n + 1}.jpg` }, null)).id)
         } catch (e) { log(`  could not read photo ${n + 1} of ${p.name}: ${(e as Error).message}`) }
       }
       if (ids.length) uploaded.set(p.id, ids)
@@ -115,9 +123,10 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
 
     await opts.flush() // the files must be in the bucket before any product points at them
 
-    for (const { p, s } of chunk) {
+    await pool(chunk, PRODUCTS_AT_ONCE, async ({ p, s, h }) => {
       const ids = uploaded.get(p.id)
-      if (!ids) continue
+      if (!ids) return
+      const start = h.firstWidth >= NEW_PHOTO_MIN_WIDTH ? h.count : 0
       const specs = parseSpecs(s.body_html)
       const baseMetal = specs.find(([k]) => k === 'Base Metal')?.[1] ?? ''
       const description = specs.filter(([k]) => k !== 'Design No' && k !== 'Base Metal').map(([k, v]) => `${k}: ${v}`).join(' · ')
@@ -127,16 +136,16 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
         set.material = baseMetal
         set.attributes = { ...p.attributes, material: [baseMetal] }
       }
-      const old = await db.select({ mediaId: productMedia.mediaId }).from(productMedia).where(eq(productMedia.productId, p.id)).orderBy(asc(productMedia.sortOrder))
+      const old = start === 0 ? await db.select({ mediaId: productMedia.mediaId }).from(productMedia).where(eq(productMedia.productId, p.id)).orderBy(asc(productMedia.sortOrder)) : []
       await db.transaction(async (tx) => {
-        await tx.delete(productMedia).where(eq(productMedia.productId, p.id))
-        await tx.insert(productMedia).values(ids.map((mediaId, n) => ({ productId: p.id, mediaId, alt: n === 0 ? p.name : `${p.name}, photo ${n + 1}`, role: 'studio' as const, sortOrder: n })))
+        if (start === 0) await tx.delete(productMedia).where(eq(productMedia.productId, p.id))
+        await tx.insert(productMedia).values(ids.map((mediaId, n) => ({ productId: p.id, mediaId, alt: start + n === 0 ? p.name : `${p.name}, photo ${start + n + 1}`, role: 'studio' as const, sortOrder: start + n })))
         if (Object.keys(set).length) await tx.update(products).set({ ...set, updatedAt: new Date() }).where(eq(products.id, p.id))
       })
       if (old.length) await fs.appendFile(opts.replacedFile, old.map((o) => o.mediaId).join('\n') + '\n')
       photos += ids.length
       done++
-    }
+    })
     log(`${done}/${chosen.length} products, ${photos} photos`)
   }
   return { done, photos }
