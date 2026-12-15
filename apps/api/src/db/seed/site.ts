@@ -27,8 +27,7 @@ const content: { [K in GlobalKey]: unknown } = {
     items: [
       { icon: 'truck', title: 'Free Shipping', text: 'Across India' },
       { icon: 'return', title: '30-Day Returns', text: 'Easy, hassle-free returns' },
-      { icon: 'shield', title: 'Secure Payments', text: 'We keep your payment secure' },
-      { icon: 'hallmark', title: 'BIS Hallmarked Silver', text: 'Pure silver god idols' },
+      { icon: 'hallmark', title: 'BIS Hallmarked Silver', text: 'Pure silver god idols', silverOnly: true },
     ],
   },
   footer: {

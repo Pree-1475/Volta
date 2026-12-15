@@ -107,7 +107,11 @@ export async function seoRootRoutes(app: FastifyInstance) {
     return reply.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${base}/sitemap.xml\n`)
   })
 
+  // ~11,000 product URLs make this a 1 MB read of the whole catalogue, and crawlers ask often: build it at most every 10 minutes.
+  let sitemap: { xml: string; builtAt: number } | null = null
   app.get('/sitemap.xml', async (_req, reply) => {
+    reply.type('application/xml').header('Cache-Control', 'public, max-age=3600')
+    if (sitemap && Date.now() - sitemap.builtAt < 10 * 60_000) return reply.send(sitemap.xml)
     const base = app.config.SITE_URL
     const [activeProds, activeCats, activeCols, pubPages] = await Promise.all([
       app.db.select({ slug: products.slug }).from(products).where(eq(products.status, 'active')),
@@ -128,6 +132,7 @@ export async function seoRootRoutes(app: FastifyInstance) {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
       .map((u) => `  <url><loc>${base}${u}</loc></url>`)
       .join('\n')}\n</urlset>`
-    return reply.type('application/xml').send(xml)
+    sitemap = { xml, builtAt: Date.now() }
+    return reply.send(xml)
   })
 }

@@ -76,7 +76,9 @@ function ProductView({ product: p, related }) {
   const choice = [variants.length > 1 ? variant.label : '', ...groups.map((g) => picks[g.label] ?? g.values[0].label)].filter(Boolean).join(', ')
   const enquiry = (settings?.commerce?.enquiryMessage || '').replace('{product}', choice ? `${p.name} (${choice})` : p.name).replace('{price}', formatPrice(price))
   const enquiryUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(enquiry)}` : null
-  const trust = site?.trust?.items || []
+  // Promises that only hold for silver (hallmarking) stay off other products.
+  const isSilver = !!p.purity || /silver/i.test(p.material || '')
+  const trust = (site?.trust?.items || []).filter((t) => !t.silverOnly || isSilver)
 
   useEffect(() => {
     const prev = document.title

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import { eq, inArray, sql } from 'drizzle-orm'
-import { products } from '../src/db/schema'
+import { globals, products } from '../src/db/schema'
 import { resolveBlocks } from '../src/lib/resolve-blocks'
 import { startTestApp, type TestApp } from './helpers'
 
@@ -126,5 +126,47 @@ describe('data migration 0002', () => {
     const [b] = await t.db.select().from(products).where(eq(products.slug, 'durga-silver-idol'))
     expect(b!.attributes).toEqual({})
     expect((await t.db.select({ material: products.material }).from(products).where(eq(products.slug, 'petal-cocktail-ring')))[0]!.material).toBe(before)
+  })
+})
+
+describe('data migration 0003', () => {
+  it('drops "Secure Payments", makes the hallmark promise silver-only, and unstars products', async () => {
+    const old = { items: [
+      { icon: 'truck', title: 'Free Shipping', text: 'Across India' },
+      { icon: 'shield', title: 'Secure Payments', text: 'x' },
+      { icon: 'hallmark', title: 'BIS Hallmarked Silver', text: 'y' },
+    ] }
+    await t.db.update(globals).set({ published: old, draft: old }).where(eq(globals.key, 'trust'))
+    await t.db.update(products).set({ featured: true }).where(eq(products.slug, 'volta-twist-ring'))
+    await t.db.execute(sql.raw(fs.readFileSync(new URL('../drizzle/0003_honest_storefront_defaults.sql', import.meta.url), 'utf8').replaceAll('--> statement-breakpoint', '')))
+    for (const column of ['published', 'draft'] as const) {
+      const [row] = await t.db.select().from(globals).where(eq(globals.key, 'trust'))
+      const items = (row![column] as { items: Array<{ title: string; silverOnly?: boolean }> }).items
+      expect(items.map((i) => i.title)).toEqual(['Free Shipping', 'BIS Hallmarked Silver'])
+      expect(items.map((i) => i.silverOnly)).toEqual([undefined, true])
+    }
+    expect((await list('?featured=true')).body.total).toBe(0)
+  })
+})
+
+describe('what visitors see', () => {
+  it('never publishes placeholder contact details, but does publish real ones', async () => {
+    const settings = (await t.admin('GET', '/settings')).json()
+    const site = async () => (await t.app.inject({ method: 'GET', url: '/api/public/site' })).json().settings.contact
+    expect(settings.contact.phone).toBe('+91 98765 43210') // still the starter placeholder in the admin
+    expect(await site()).toMatchObject({ phone: '', whatsapp: '', email: '' })
+    await t.admin('PUT', '/settings', { ...settings, contact: { ...settings.contact, phone: '+91 90000 11111' } })
+    expect(await site()).toMatchObject({ phone: '+91 90000 11111', whatsapp: '', email: '' })
+  })
+
+  it('suggests other categories to complete the look and the same category as alternatives, near the price', async () => {
+    const res = (await t.app.inject({ method: 'GET', url: '/api/public/products/classic-band-ring/related' })).json() as { lookWith: Item[]; youMayLike: Item[] }
+    expect(res.lookWith).toHaveLength(4)
+    expect(res.youMayLike).toHaveLength(4)
+    expect(res.lookWith.every((i) => i.category.slug !== 'rings')).toBe(true)
+    expect(res.youMayLike.map((i) => i.slug)).not.toContain('classic-band-ring')
+    // The ring costs Rs 499: the first suggestions are the closest prices, not the dearest.
+    const gaps = res.lookWith.map((i) => Math.abs(i.price - 499))
+    expect(gaps).toEqual([...gaps].sort((a, b) => a - b))
   })
 })

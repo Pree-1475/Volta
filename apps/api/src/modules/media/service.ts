@@ -19,7 +19,7 @@ const DECODE_LIMITS = { limitInputPixels: 60_000_000 }
 
 /** Stores the original plus resized WebP variants, and records the result. */
 export async function uploadImage(db: Executor, storage: Storage, file: { buffer: Buffer; filename: string }, uploadedBy: string | null) {
-  let meta: sharp.Metadata
+  let meta: Awaited<ReturnType<ReturnType<typeof sharp>['metadata']>>
   try {
     meta = await sharp(file.buffer, DECODE_LIMITS).metadata()
   } catch {

@@ -1,5 +1,5 @@
-import { and, asc, desc, eq, ilike, inArray, ne, or } from 'drizzle-orm'
-import { pincodeInput, siteSettings, subscribeInput, toRupees } from '@volta/shared'
+import { and, asc, between, desc, eq, ilike, inArray, ne, notInArray, or, sql, type SQL } from 'drizzle-orm'
+import { pincodeInput, publicContact, siteSettings, subscribeInput, toRupees } from '@volta/shared'
 import type { Executor } from '../../db/client'
 import {
   categories,
@@ -15,7 +15,7 @@ import {
   reviews,
   subscribers,
 } from '../../db/schema'
-import { buildProductSummaries, queryProducts, type ProductQuery } from '../../lib/catalogue'
+import { buildProductSummaries, cheapest, queryProducts, type ProductQuery } from '../../lib/catalogue'
 import { resolveBlocks } from '../../lib/resolve-blocks'
 import { notFound } from '../../lib/http'
 import type { Storage } from '../../lib/storage'
@@ -36,7 +36,7 @@ export async function getSiteBootstrap(db: Executor, storage: Storage) {
   return {
     settings: {
       brand: settings.brand,
-      contact: settings.contact,
+      contact: publicContact(settings.contact),
       commerce: { mode: settings.commerce.mode, enquiryMessage: settings.commerce.enquiryMessage },
       delivery: {
         etaMinDays: settings.delivery.etaMinDays,
@@ -139,21 +139,30 @@ export async function getPublicProduct(db: Executor, storage: Storage, slug: str
   }
 }
 
+/**
+ * "Complete the look" (other categories) and "You may also like" (same category), both near this product's price:
+ * within half to double at first, then anything, so a thin category still fills the row.
+ */
 export async function getRelatedProducts(db: Executor, storage: Storage, slug: string) {
   const [p] = await db.select().from(products).where(and(eq(products.slug, slug), eq(products.status, 'active'))).limit(1)
   if (!p) throw notFound('Product')
-
+  const [{ mine }] = await db.select({ mine: cheapest }).from(products).where(eq(products.id, p.id))
   const others = and(eq(products.status, 'active'), ne(products.id, p.id))
-  const order = [desc(products.featured), asc(products.sortOrder), asc(products.name)]
-  const [sameCat, diffCat] = await Promise.all([
-    db.select().from(products).where(and(others, eq(products.categoryId, p.categoryId))).orderBy(...order).limit(4),
-    db.select().from(products).where(and(others, ne(products.categoryId, p.categoryId))).orderBy(...order).limit(4),
-  ])
+  const nearest = [asc(sql`abs(${cheapest} - ${mine})`), desc(products.featured), asc(products.id)]
 
-  const [lookWith, youMayLike] = await Promise.all([
-    buildProductSummaries(db, storage, diffCat),
-    buildProductSummaries(db, storage, [...sameCat, ...diffCat].slice(0, 4)),
-  ])
+  const pick = async (where: SQL | undefined, taken: string[] = []) => {
+    const want = 4 - taken.length
+    const base = and(others, where, taken.length ? notInArray(products.id, taken) : undefined)
+    const inBand = await db.select().from(products).where(and(base, between(cheapest, Math.round(mine * 0.5), Math.round(mine * 2)))).orderBy(...nearest).limit(want)
+    if (inBand.length >= want) return inBand
+    const rest = await db.select().from(products).where(and(base, notInArray(products.id, [...taken, ...inBand.map((r) => r.id)]))).orderBy(...nearest).limit(want - inBand.length)
+    return [...inBand, ...rest]
+  }
+
+  const look = await pick(ne(products.categoryId, p.categoryId))
+  let like = await pick(eq(products.categoryId, p.categoryId))
+  if (like.length < 4) like = [...like, ...(await pick(undefined, like.map((r) => r.id)))] // a thin category still fills the row
+  const [lookWith, youMayLike] = await Promise.all([buildProductSummaries(db, storage, look), buildProductSummaries(db, storage, like)])
   return { lookWith, youMayLike }
 }
 

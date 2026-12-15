@@ -15,6 +15,31 @@ const SORTS = [
 // Past this many categories a row of pills stops being usable, so they become a drop-down.
 const MAX_PILLS = 12
 
+const GROUP_PREVIEW = 8
+
+/** One filter group. A long list (the supplier catalogue has ~100 types) shows a short preview, with ticked options always visible. */
+function FilterGroup({ group, chosen, toggle }) {
+  const [all, setAll] = useState(false)
+  const long = group.options.length > GROUP_PREVIEW + 2
+  const shown = !long || all ? group.options : group.options.filter((o, i) => i < GROUP_PREVIEW || chosen.includes(o.value))
+  return (
+    <div className="col-group">
+      <h2 className="col-group__title">{group.title}</h2>
+      <ul className="col-group__list">
+        {shown.map((opt) => (
+          <li key={opt.value}>
+            <label className="col-check">
+              <input type="checkbox" checked={chosen.includes(opt.value)} onChange={() => toggle(group.key, opt.value)} />
+              <span>{opt.label}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {long && <button type="button" className="col-group__more" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${group.options.length}`}</button>}
+    </div>
+  )
+}
+
 /** Filter sidebar, category pills, sort and the product grid, with editorial tiles slotted between products. */
 export default function ProductListing({ props }) {
   const { categories, groups, loading, products, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters, page, setPage, total, totalPages } = useListing()
@@ -45,21 +70,7 @@ export default function ProductListing({ props }) {
             <button type="button" className="col-sidebar__clear" onClick={clearAll}>{clearLabel}</button>
           </div>
         )}
-        {groups.map((group) => (
-          <div key={group.key} className="col-group">
-            <h2 className="col-group__title">{group.title}</h2>
-            <ul className="col-group__list">
-              {group.options.map((opt) => (
-                <li key={opt.value}>
-                  <label className="col-check">
-                    <input type="checkbox" checked={(selected[group.key] || []).includes(opt.value)} onChange={() => toggle(group.key, opt.value)} />
-                    <span>{opt.label}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        {groups.map((group) => <FilterGroup key={group.key} group={group} chosen={selected[group.key] || []} toggle={toggle} />)}
       </aside>
 
       <section aria-label="Product catalog">

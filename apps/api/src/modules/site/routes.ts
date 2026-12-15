@@ -38,7 +38,7 @@ export async function siteRoutes(app: FastifyInstance) {
       prefix: '/media/',
       decorateReply: false,
       cacheControl: false, // otherwise the plugin overwrites the Cache-Control set below
-      setHeaders: (res) => res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'),
+      setHeaders: (reply) => void reply.header('Cache-Control', 'public, max-age=31536000, immutable'),
     })
   }
 
@@ -49,7 +49,7 @@ export async function siteRoutes(app: FastifyInstance) {
       prefix: '/admin/assets/',
       decorateReply: false,
       cacheControl: false, // otherwise the plugin overwrites the Cache-Control set below
-      setHeaders: (res) => res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'),
+      setHeaders: (reply) => void reply.header('Cache-Control', 'public, max-age=31536000, immutable'),
     })
     const serveAdmin = async (_req: FastifyRequest, reply: FastifyReply) => reply.type('text/html; charset=utf-8').header('Cache-Control', 'no-cache').send(adminHtml)
     app.get('/admin', async (_req, reply) => reply.redirect('/admin/'))
@@ -68,8 +68,8 @@ export async function siteRoutes(app: FastifyInstance) {
       globIgnore: ['**/index.html'],
       decorateReply: false,
       cacheControl: false, // otherwise the plugin overwrites the Cache-Control set below
-      setHeaders: (res, filePath) =>
-        res.setHeader('Cache-Control', filePath.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600'),
+      setHeaders: (reply, filePath) =>
+        void reply.header('Cache-Control', filePath.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'public, max-age=3600'),
     })
   }
 }

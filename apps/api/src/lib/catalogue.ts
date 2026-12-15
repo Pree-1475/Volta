@@ -119,7 +119,7 @@ export interface ProductQuery {
 }
 
 /** The lowest variant price in paise, as an SQL expression, so price filters and sorting happen in the database. */
-const cheapest = sql<number>`coalesce((select min(${productVariants.pricePaise}) from ${productVariants} where ${productVariants.productId} = ${products.id}), 0)`
+export const cheapest = sql<number>`coalesce((select min(${productVariants.pricePaise}) from ${productVariants} where ${productVariants.productId} = ${products.id}), 0)`
 
 const anyOf = (values: string[]) => sql`array[${sql.join(values.map((v) => sql`${v}`), sql`, `)}]::text[]`
 const hasAttribute = (key: string, values: string[]) => sql`jsonb_exists_any(${products.attributes} -> ${key}::text, ${anyOf(values)})`

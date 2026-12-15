@@ -5,6 +5,14 @@ import type { FieldSpec } from './field-spec'
 /** The contact details a new shop starts with. The dashboard reminds the owner until they are replaced. */
 export const PLACEHOLDER_CONTACT = { phone: '+91 98765 43210', whatsapp: '919876543210', email: 'hello@volta.example' } as const
 
+/** What visitors may see: a value that is still the placeholder is hidden, so nobody phones or messages a made-up number. */
+export const publicContact = <T extends { phone: string; whatsapp: string; email: string }>(contact: T): T => ({
+  ...contact,
+  phone: contact.phone === PLACEHOLDER_CONTACT.phone ? '' : contact.phone,
+  whatsapp: contact.whatsapp === PLACEHOLDER_CONTACT.whatsapp ? '' : contact.whatsapp,
+  email: contact.email === PLACEHOLDER_CONTACT.email ? '' : contact.email,
+})
+
 const link = z.object({ label: z.string().trim().min(1).max(60), link: href })
 
 export const headerGlobal = z.object({
@@ -21,7 +29,7 @@ export const announcementGlobal = z.object({
 
 export const trustGlobal = z.object({
   items: z
-    .array(z.object({ icon: z.enum(['truck', 'return', 'shield', 'hallmark']), title: z.string().trim().min(1).max(40), text: z.string().trim().max(80).default('') }))
+    .array(z.object({ icon: z.enum(['truck', 'return', 'shield', 'hallmark']), title: z.string().trim().min(1).max(40), text: z.string().trim().max(80).default(''), silverOnly: z.boolean().default(false) }))
     .max(6)
     .default([]),
 })
@@ -68,11 +76,12 @@ export const globalDefinitions: Record<GlobalKey, { label: string; description: 
     description: 'Shipping, returns and hallmark promises. Used by the trust bar, the footer and every product page. Only promise what you deliver.',
     fields: [
       {
-        key: 'items', label: 'Items', type: 'list', itemLabel: 'Item', max: 6, itemTitleKey: 'title', newItem: () => ({ icon: 'truck', title: '', text: '' }),
+        key: 'items', label: 'Items', type: 'list', itemLabel: 'Item', max: 6, itemTitleKey: 'title', newItem: () => ({ icon: 'truck', title: '', text: '', silverOnly: false }),
         fields: [
           { key: 'icon', label: 'Icon', type: 'select', options: [{ value: 'truck', label: 'Delivery truck' }, { value: 'return', label: 'Returns' }, { value: 'shield', label: 'Shield' }, { value: 'hallmark', label: 'Hallmark badge' }] },
           { key: 'title', label: 'Title', type: 'text' },
           { key: 'text', label: 'Short text', type: 'text' },
+          { key: 'silverOnly', label: 'Show only on silver products', type: 'bool', hint: 'For promises that apply to silver pieces only, such as hallmarking. It then stays off other product pages.' },
         ],
       },
     ],

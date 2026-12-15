@@ -22,8 +22,10 @@ gcloud services enable run.googleapis.com artifactregistry.googleapis.com cloudb
 gcloud artifacts repositories create volta --repository-format=docker --location=$R --project $P
 gcloud iam service-accounts create volta-run --project $P
 gcloud storage buckets create gs://$P-media --location=$R --uniform-bucket-level-access --project $P
-gcloud storage buckets add-iam-policy-binding gs://$P-media --member=allUsers --role=roles/storage.objectViewer --project $P
-gcloud storage buckets add-iam-policy-binding gs://$P-media --member=serviceAccount:volta-run@$P.iam.gserviceaccount.com --role=roles/storage.objectAdmin --project $P
+# Photos: anyone can fetch a photo whose address they know, nobody can list the bucket, and only the app (which only
+# signed-in admins can drive) can add or delete. legacyObjectReader reads objects; objectViewer would also allow listing.
+gcloud storage buckets add-iam-policy-binding gs://$P-media --member=allUsers --role=roles/storage.legacyObjectReader --project $P
+gcloud storage buckets add-iam-policy-binding gs://$P-media --member=serviceAccount:volta-run@$P.iam.gserviceaccount.com --role=roles/storage.objectUser --project $P
 # secrets: printf '%s' '<value>' | gcloud secrets create <name> --data-file=- ; then grant roles/secretmanager.secretAccessor to volta-run
 ```
 

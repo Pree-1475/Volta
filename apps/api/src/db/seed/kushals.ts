@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { eq } from 'drizzle-orm'
+import { and, eq, like } from 'drizzle-orm'
 import type { Executor } from '../client'
 import {
   categories,
@@ -172,6 +172,18 @@ export async function importKushalsCatalogue(db: Executor, storage: Storage) {
       console.log(`Imported ${inserted} / ${manifest.products.length} products...`)
     }
   }
+
+  // Earlier imports wrote descriptions that were cut-off spec fragments ("Design No · 1234 · Base Metal · …").
+  // Replace only those machine-written ones; a description the owner edited never starts that way.
+  const specs = new Map(manifest.products.map((p) => [p.slug, p.description]))
+  let refreshed = 0
+  for (const slug of existingSlugs) {
+    const description = specs.get(slug)
+    if (description === undefined) continue
+    const done = await db.update(products).set({ description }).where(and(eq(products.slug, slug), like(products.description, 'Design No · %'))).returning({ id: products.id })
+    refreshed += done.length
+  }
+  if (refreshed) console.log(`Rewrote ${refreshed} cut-off descriptions.`)
 
   console.log('Kushals catalogue import complete.')
 }

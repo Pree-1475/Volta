@@ -97,14 +97,24 @@ def main():
                         if len(lines) > 1:
                             name = lines[1]
 
+                    # After the price, the cell lists specs as label / value lines, ending with the product URL.
+                    price_at = next((i for i, ln in enumerate(lines) if ln.startswith("₹")), None)
+                    if price_at is None:
+                        raise ValueError(f"No price in catalogue entry: {lines[:3]!r}")  # never invent one
+                    price_paise = parse_price_paise(lines[price_at])
+                    spec_lines = lines[price_at + 1:]
+                    if "Product URL" in spec_lines:
+                        spec_lines = spec_lines[:spec_lines.index("Product URL")]
                     full_text = "\n".join(lines)
-                    price_paise = parse_price_paise(full_text)
                     design_m = re.search(r"Design No\s+([A-Za-z0-9-]+)", full_text)
                     sku = design_m.group(1) if design_m else ""
                     weight_m = re.search(r"Weight\s+(\d+)\s*g", full_text)
                     weight_g = int(weight_m.group(1)) if weight_m else None
                     material_m = re.search(r"Base Metal\s+([^\n]+)", full_text)
                     material = material_m.group(1).strip() if material_m else ""  # not in the catalogue: leave it blank
+                    # A few cells run a value into the next label on one line; their descriptions stay blank rather than guessed.
+                    regular = len(spec_lines) % 2 == 0 and spec_lines[:1] == ["Design No"]
+                    specs = dict(zip(spec_lines[0::2], spec_lines[1::2])) if regular else {}
 
                     col_name = cat_to_collection.get(cat_name, "Kushal's Collection")
                     col_slug = slugify(col_name)
@@ -123,8 +133,8 @@ def main():
                         idx += 1
                     seen_slugs.add(slug)
 
-                    desc_lines = [ln for ln in lines[2:] if not ln.startswith("Product URL") and not ln.startswith("₹")]
-                    description = " · ".join(desc_lines[:5])
+                    # Everything the catalogue says about the piece, except what has its own field (design number, metal).
+                    description = " · ".join(f"{k}: {v}" for k, v in specs.items() if k not in ("Design No", "Base Metal"))
 
                     products.append({
                         "slug": slug,
