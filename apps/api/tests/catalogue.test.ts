@@ -170,3 +170,22 @@ describe('what visitors see', () => {
     expect(gaps).toEqual([...gaps].sort((a, b) => a - b))
   })
 })
+
+describe('data migration 0004', () => {
+  it('clears cut-off materials and their filter value, keeps whole ones and unrelated ones', async () => {
+    const rows = await t.db.select().from(products).limit(4)
+    const [cut, whole, other, withAttr] = rows
+    await t.db.update(products).set({ material: 'Copp' }).where(eq(products.id, cut!.id))
+    await t.db.update(products).set({ material: 'Copper Alloy' }).where(eq(products.id, whole!.id))
+    await t.db.update(products).set({ material: 'Brass' }).where(eq(products.id, other!.id))
+    await t.db.update(products).set({ material: '92.5 Silve', attributes: { material: ['92.5 Silve'], style: ['Temple'] } }).where(eq(products.id, withAttr!.id))
+    await t.db.execute(sql.raw(fs.readFileSync(new URL('../drizzle/0004_clear_cut_off_material.sql', import.meta.url), 'utf8')))
+    const read = async (id: string) => (await t.db.select().from(products).where(eq(products.id, id)))[0]!
+    expect((await read(cut!.id)).material).toBe('')
+    expect((await read(whole!.id)).material).toBe('Copper Alloy')
+    expect((await read(other!.id)).material).toBe('Brass')
+    const cleaned = await read(withAttr!.id)
+    expect(cleaned.material).toBe('')
+    expect(cleaned.attributes).toEqual({ style: ['Temple'] })
+  })
+})

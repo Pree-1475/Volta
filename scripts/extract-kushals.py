@@ -112,6 +112,8 @@ def main():
                     weight_g = int(weight_m.group(1)) if weight_m else None
                     material_m = re.search(r"Base Metal\s+([^\n]+)", full_text)
                     material = material_m.group(1).strip() if material_m else ""  # not in the catalogue: leave it blank
+                    if material not in ("Copper Alloy", "92.5 Silver"):
+                        material = ""  # the document cuts some cells short ("Co", "92.5 Silve"); a cut-off value is not data
                     # A few cells run a value into the next label on one line; their descriptions stay blank rather than guessed.
                     regular = len(spec_lines) % 2 == 0 and spec_lines[:1] == ["Design No"]
                     specs = dict(zip(spec_lines[0::2], spec_lines[1::2])) if regular else {}
