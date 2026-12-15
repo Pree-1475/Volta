@@ -25,7 +25,13 @@ export default function JewelleryBox({
     const update = () => {
       raf = 0
       const r = el.getBoundingClientRect()
-      const p = Math.max(0, Math.min(1, (window.innerHeight * 0.95 - r.top) / (r.height * 0.9)))
+      const vh = window.innerHeight
+      // The lid starts to lift once the box is well into view and is fully open when it reaches the upper part of the
+      // screen. If the page ends before the box can get that high, it is fully open when the shopper reaches the end.
+      const reachable = r.top - (document.documentElement.scrollHeight - vh - window.scrollY)
+      const end = Math.max(vh * 0.12, reachable + 24)
+      const start = Math.max(vh * 0.55, end + vh * 0.2)
+      const p = Math.max(0, Math.min(1, (start - r.top) / (start - end)))
       el.style.setProperty('--open', smooth(p).toFixed(3))
     }
     const on = () => { if (!raf) raf = requestAnimationFrame(update) }
