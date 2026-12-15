@@ -13,7 +13,7 @@ import { removeReplacedPhotos, syncKushalsPhotos } from './kushals-photos'
  * `npm run db:sync-kushals-photos -- cleanup` delete the replaced thumbnails nothing uses any more
  *
  * Files are written to a local folder (LOCAL_MEDIA_DIR, with STORAGE_DRIVER=local) and copied to the bucket with
- * `gcloud storage rsync` in batches, because a laptop has no service-account credentials. PHOTO_LIMIT limits a trial run.
+ * `gcloud storage cp` in batches, because a laptop has no service-account credentials. PHOTO_LIMIT limits a trial run.
  */
 const BUCKET = process.env.GCS_BUCKET ?? ''
 const PROJECT = process.env.GCP_PROJECT ?? ''
@@ -66,7 +66,8 @@ async function main() {
       replacedFile,
       limit: process.env.PHOTO_LIMIT ? Number(process.env.PHOTO_LIMIT) : undefined,
       flush: async () => {
-        gcloud(['storage', 'rsync', '--recursive', '--cache-control', 'public, max-age=31536000, immutable', path.join(localMedia, 'm'), `gs://${BUCKET}/m`])
+        // A plain copy: rsync would first list everything already in the bucket, which takes minutes once it holds tens of thousands of files.
+        gcloud(['storage', 'cp', '--recursive', '--cache-control', 'public, max-age=31536000, immutable', path.join(localMedia, 'm'), `gs://${BUCKET}/`])
         await fs.rm(path.join(localMedia, 'm'), { recursive: true, force: true })
       },
     })

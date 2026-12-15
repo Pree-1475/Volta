@@ -88,7 +88,7 @@ alternative is a Google load balancer in front of the service (about $18/month).
 
 ## Replacing the supplier thumbnails with full-size photos (once)
 The Word document only had one 300px thumbnail per product. This reads the supplier's public listing and loads every photo.
-It needs your own gcloud login (it copies files to the bucket with `gcloud storage rsync`) and the database URL; nothing is stored in git.
+It needs your own gcloud login (it copies files to the bucket with `gcloud storage cp`) and the database URL; nothing is stored in git.
 ```bash
 cd apps/api
 export DATABASE_URL="$(gcloud secrets versions access latest --secret volta-db-direct-url --project volta-517412)"
