@@ -99,7 +99,7 @@ npm run db:sync-kushals-photos -- cleanup         # afterwards: delete the repla
 ```
 
 ## Keeping the container registry small
-Every deploy pushes a new image (about 150 MB) to Artifact Registry, and old ones are never needed again. The repository has a cleanup policy that keeps the 3 most recent versions and deletes the rest (Google applies it about once a day). To see or change it:
+Every deploy pushes a new image (about 150 MB) to Artifact Registry, and old ones are never needed again. The repository has a cleanup policy that keeps the 9 most recent versions (each deploy adds 3: the image, its manifest list and its attestation, so that is the last 3 deploys) and deletes the rest. Google applies it about once a day. Keep it above 3 so a failed deploy can never leave the live revision without its image. To see or change it:
 
 ```bash
 gcloud artifacts repositories describe volta --location us-east4 --project volta-517412 --format="yaml(cleanupPolicies)"
