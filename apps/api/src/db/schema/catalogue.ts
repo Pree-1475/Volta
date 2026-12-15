@@ -5,6 +5,16 @@ import { media } from './media'
 
 const statusCol = () => text('status', { enum: ['draft', 'active', 'archived'] }).notNull().default('draft')
 
+/** Shelves the shop menu files categories under (Necklaces, Earrings…), so a long list of categories stays easy to browse. */
+export const categoryGroups = pgTable('category_groups', {
+  id: id(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  sortOrder: integer('sort_order').notNull().default(0),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
 export const categories = pgTable('categories', {
   id: id(),
   slug: text('slug').notNull().unique(),
@@ -15,6 +25,9 @@ export const categories = pgTable('categories', {
   sortOrder: integer('sort_order').notNull().default(0),
   /** Picked by the owner to be shown first on the home page and the shop page (Featured screen in the admin). */
   featured: boolean('featured').notNull().default(false),
+  /** The menu shelf this category sits on; empty means it is listed under "More". Position within the shelf is groupOrder. */
+  groupId: uuid('group_id').references(() => categoryGroups.id, { onDelete: 'set null' }),
+  groupOrder: integer('group_order').notNull().default(0),
   /** Size / length / finish selectors shown on the product page. They do not change price. */
   optionGroups: jsonb('option_groups').$type<OptionGroup[]>().notNull().default([]),
   careText: text('care_text').notNull().default(''),

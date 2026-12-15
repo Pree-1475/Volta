@@ -97,3 +97,12 @@ PHOTO_LIMIT=40 npm run db:sync-kushals-photos     # trial run on 40 products
 npm run db:sync-kushals-photos                    # everything (safe to stop and re-run; it skips finished products)
 npm run db:sync-kushals-photos -- cleanup         # afterwards: delete the replaced thumbnails nothing uses
 ```
+
+## Keeping the container registry small
+Every deploy pushes a new image (about 150 MB) to Artifact Registry, and old ones are never needed again. The repository has a cleanup policy that keeps the 3 most recent versions and deletes the rest (Google applies it about once a day). To see or change it:
+
+```bash
+gcloud artifacts repositories describe volta --location us-east4 --project volta-517412 --format="yaml(cleanupPolicies)"
+gcloud artifacts repositories set-cleanup-policies volta --location us-east4 --project volta-517412 --policy=policy.json --no-dry-run
+```
+

@@ -171,6 +171,15 @@
   text-underline-offset: 3px;
   color: var(--color-ink);
 }
+.col-cat { border-top: 1px solid rgba(13, 17, 23, 0.06); padding-block: 2px; }
+.col-cat:first-of-type { border-top: 0; }
+.col-cat__head { display: flex; align-items: center; justify-content: space-between; padding-block: 8px; font-size: 0.8125rem; cursor: pointer; list-style: none; }
+.col-cat__head::-webkit-details-marker { display: none; }
+.col-cat__head::after { content: '+'; order: 3; margin-left: 10px; color: var(--color-ink-muted); }
+.col-cat[open] > .col-cat__head::after { content: '–'; }
+.col-cat__count { margin-left: auto; color: var(--color-ink-muted); font-size: 0.6875rem; }
+.col-cat__head:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.col-cat .col-group__list { padding: 2px 0 10px; }
 .col-group__list {
   list-style: none;
   margin: 0;

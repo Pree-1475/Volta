@@ -1,11 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 
 /** Warns before the tab closes, and gives screens a way to confirm before they discard edits. */
 export function useUnsaved(value: unknown, active: boolean) {
-  const start = useRef('')
+  // Kept in state so the screen redraws once the starting point is taken; until then nothing counts as changed.
+  const [start, setStart] = useState('')
   const now = JSON.stringify(value)
-  useEffect(() => { start.current = active ? JSON.stringify(value) : '' }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
-  const dirty = active && now !== start.current
+  useEffect(() => { setStart(active ? JSON.stringify(value) : '') }, [active]) // eslint-disable-line react-hooks/exhaustive-deps
+  const dirty = active && start !== '' && now !== start
   useEffect(() => {
     if (!dirty) return undefined
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()

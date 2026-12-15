@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductCard from '../../components/ui/ProductCard.jsx'
 import Pager from '../../components/ui/Pager'
@@ -16,6 +16,38 @@ const SORTS = [
 const MAX_PILLS = 12
 
 const GROUP_PREVIEW = 8
+
+/** One group of categories (Necklaces…) in the sidebar. It opens by itself when it holds a ticked category or is the group being shown. */
+function CategorySection({ group, chosen, toggle, current }) {
+  const wanted = current || group.categories.some((c) => chosen.includes(c.slug))
+  const [open, setOpen] = useState(wanted)
+  useEffect(() => { if (wanted) setOpen(true) }, [wanted])
+  return (
+    <details className="col-cat" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="col-cat__head">{group.name}<span className="col-cat__count">{group.categories.length}</span></summary>
+      <ul className="col-group__list">
+        {group.categories.map((c) => (
+          <li key={c.slug}>
+            <label className="col-check">
+              <input type="checkbox" checked={chosen.includes(c.slug)} onChange={() => toggle('category', c.slug)} />
+              <span>{c.name}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}
+
+/** The category filter: one collapsible section per group, so a hundred categories stay easy to scan. */
+function CategoryFilter({ title, groups, chosen, toggle, activeCategory }) {
+  return (
+    <div className="col-group">
+      <h2 className="col-group__title">{title}</h2>
+      {groups.map((g) => <CategorySection key={g.slug} group={g} chosen={chosen} toggle={toggle} current={activeCategory === `group:${g.slug}`} />)}
+    </div>
+  )
+}
 
 /** One filter group. A long list (the supplier catalogue has ~100 types) shows a short preview, with ticked options always visible. */
 function FilterGroup({ group, chosen, toggle }) {
@@ -42,7 +74,7 @@ function FilterGroup({ group, chosen, toggle }) {
 
 /** Filter sidebar, category pills, sort and the product grid, with editorial tiles slotted between products. */
 export default function ProductListing({ props }) {
-  const { categories, groups, loading, products, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters, page, setPage, total, totalPages } = useListing()
+  const { categories, categoryGroups, groups, loading, products, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters, page, setPage, total, totalPages } = useListing()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const clearLabel = useLabel('clearFilters')
   const noMatches = useLabel('noMatches')
@@ -70,7 +102,9 @@ export default function ProductListing({ props }) {
             <button type="button" className="col-sidebar__clear" onClick={clearAll}>{clearLabel}</button>
           </div>
         )}
-        {groups.map((group) => <FilterGroup key={group.key} group={group} chosen={selected[group.key] || []} toggle={toggle} />)}
+        {groups.map((group) => group.key === 'category' && categoryGroups.length
+          ? <CategoryFilter key={group.key} title={group.title} groups={categoryGroups} chosen={selected.category || []} toggle={toggle} activeCategory={activeCategory} />
+          : <FilterGroup key={group.key} group={group} chosen={selected[group.key] || []} toggle={toggle} />)}
       </aside>
 
       <section aria-label="Product catalog">
@@ -80,7 +114,14 @@ export default function ProductListing({ props }) {
               <span className="sr-only">Category</span>
               <select value={activeCategory} onChange={(e) => setActiveCategory(e.target.value)} aria-label="Category">
                 <option value="all">All categories</option>
-                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                {categoryGroups.length > 1
+                  ? categoryGroups.map((g) => (
+                    <optgroup key={g.slug} label={g.name}>
+                      {g.slug !== 'more' && <option value={`group:${g.slug}`}>All {g.name}</option>}
+                      {g.categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+                    </optgroup>
+                  ))
+                  : categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
               </select>
             </label>
           ) : (

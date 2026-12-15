@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { requireAuth } from './plugins/auth'
 import { accountRoutes, loginRoutes } from './modules/auth/routes'
 import { auditRoutes } from './modules/audit/routes'
+import { categoryGroupRoutes } from './modules/category-groups/routes'
 import { categoryRoutes } from './modules/categories/routes'
 import { collectionRoutes } from './modules/collections/routes'
 import { dashboardRoutes } from './modules/dashboard/routes'
@@ -35,6 +36,7 @@ export async function registerRoutes(app: FastifyInstance) {
         await secured.register(accountRoutes)
         await secured.register(auditRoutes)
         await secured.register(categoryRoutes)
+        await secured.register(categoryGroupRoutes)
         await secured.register(collectionRoutes)
         await secured.register(dashboardRoutes)
         await secured.register(featuredRoutes)

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import CategoryShelves from './CategoryShelves.jsx'
 import DockSheet from './DockSheet.jsx'
 import { useLabel, useSite } from '../../api/SiteContext.jsx'
 import { SearchIcon } from '../ui/icons.jsx'
@@ -15,7 +16,7 @@ const ShopIcon = () => <Svg><rect x="4" y="4" width="7" height="7" rx="1.5" /><r
 export default function MobileDock() {
   const allCollections = useLabel('viewAllCollections')
   const { site } = useSite()
-  const categories = site?.categories || []
+  const groups = site?.categoryGroups || []
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [sheet, setSheet] = useState(null) // 'shop' | 'search' | null
@@ -46,11 +47,7 @@ export default function MobileDock() {
       </nav>
 
       <DockSheet open={sheet === 'shop'} title="Shop" onClose={close}>
-        <ul className="dock-cats" role="list">
-          {categories.map((c) => (
-            <li key={c.slug}><Link to={c.href}><span className="dock-cats__img">{c.image?.src && <img src={c.image.src} alt="" width="300" height="400" loading="lazy" decoding="async" />}</span><span>{c.name}</span></Link></li>
-          ))}
-        </ul>
+        <CategoryShelves groups={groups} onNavigate={close} />
         <Link to="/collections" className="dock-sheet__all">{allCollections}</Link>
       </DockSheet>
 
@@ -61,7 +58,7 @@ export default function MobileDock() {
           <button type="submit" aria-label="Search"><SearchIcon size={18} /></button>
         </form>
         <ul className="dock-chips" role="list">
-          {categories.map((c) => <li key={c.slug}><Link to={c.href}>{c.name}</Link></li>)}
+          {groups.filter((g) => g.slug !== 'more').map((g) => <li key={g.slug}><Link to={`/collections?group=${g.slug}`}>{g.name}</Link></li>)}
         </ul>
       </DockSheet>
     </>

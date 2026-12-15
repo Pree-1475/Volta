@@ -3,6 +3,7 @@ import { pincodeInput, publicContact, siteSettings, subscribeInput, toRupees } f
 import type { Executor } from '../../db/client'
 import {
   categories,
+  categoryGroups,
   collections,
   filterDefinitions,
   globals,
@@ -22,12 +23,27 @@ import type { Storage } from '../../lib/storage'
 import { verifyPreviewToken } from '../../lib/tokens'
 import { loadMedia, toResolvedImage } from '../media/service'
 
+/** How many pieces are on sale in each category. A category with none is left out of every menu. */
+async function liveCounts(db: Executor) {
+  const rows = await db.select({ id: products.categoryId, n: sql<number>`count(*)::int` }).from(products).where(eq(products.status, 'active')).groupBy(products.categoryId)
+  return new Map(rows.map((r) => [r.id, r.n]))
+}
+
 export async function getSiteBootstrap(db: Executor, storage: Storage) {
-  const [globalRows, activeCats, redirRows] = await Promise.all([
+  const [globalRows, activeCats, redirRows, groupRows, counts] = await Promise.all([
     db.select().from(globals),
     db.select().from(categories).where(eq(categories.status, 'active')).orderBy(asc(categories.sortOrder), asc(categories.name)),
     db.select().from(redirects).orderBy(asc(redirects.fromPath)),
+    db.select().from(categoryGroups).orderBy(asc(categoryGroups.sortOrder), asc(categoryGroups.name)),
+    liveCounts(db),
   ])
+  const live = activeCats.filter((c) => (counts.get(c.id) ?? 0) > 0)
+  const entry = (c: (typeof live)[number]) => ({ slug: c.slug, name: c.name, href: `/collections/${c.slug}`, count: counts.get(c.id)! })
+  const shelves = groupRows
+    .map((g) => ({ slug: g.slug, name: g.name, categories: live.filter((c) => c.groupId === g.id).sort((a, b) => a.groupOrder - b.groupOrder || a.name.localeCompare(b.name)).map(entry) }))
+  const filed = new Set(groupRows.map((g) => g.id))
+  const loose = live.filter((c) => !c.groupId || !filed.has(c.groupId)).sort((a, b) => counts.get(b.id)! - counts.get(a.id)! || a.name.localeCompare(b.name)).map(entry)
+  const menuGroups = [...shelves, ...(loose.length ? [{ slug: 'more', name: groupRows.length ? 'More' : 'All categories', categories: loose }] : [])].filter((g) => g.categories.length)
 
   const gMap = new Map(globalRows.map((r) => [r.key, r.published]))
   const settings = siteSettings.parse(gMap.get('settings') ?? {})
@@ -56,9 +72,11 @@ export async function getSiteBootstrap(db: Executor, storage: Storage) {
         slug: c.slug,
         name: c.name,
         href: `/collections/${c.slug}`,
+        count: counts.get(c.id) ?? 0,
         image: m ? toResolvedImage(storage, m, c.name) : null,
       }
     }),
+    categoryGroups: menuGroups,
     redirects: redirRows.map((r) => ({ from: r.fromPath, to: r.toPath, status: r.statusCode })),
   }
 }
@@ -217,11 +235,13 @@ export async function listPublicCategories(db: Executor, storage: Storage) {
 }
 
 export async function getPublicFilters(db: Executor) {
-  const [defs, activeCats, filterableCols] = await Promise.all([
+  const [defs, allActiveCats, filterableCols, counts] = await Promise.all([
     db.select().from(filterDefinitions).orderBy(asc(filterDefinitions.sortOrder)),
     db.select().from(categories).where(eq(categories.status, 'active')).orderBy(asc(categories.sortOrder)),
     db.select().from(collections).where(and(eq(collections.status, 'active'), eq(collections.filterable, true))).orderBy(asc(collections.sortOrder)),
+    liveCounts(db),
   ])
+  const activeCats = allActiveCats.filter((c) => (counts.get(c.id) ?? 0) > 0)
 
   const groups = [
     { key: 'category', title: 'Jewellery', options: activeCats.map((c) => c.name) },
