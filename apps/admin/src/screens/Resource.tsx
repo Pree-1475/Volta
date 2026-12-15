@@ -31,7 +31,6 @@ export interface ResourceConfig {
   /** One line saying what this list controls on the shop. */
   lede: string
   /** Show products as choices (collections pick products). */
-  needsProducts?: boolean
 }
 
 export const message = (err: unknown) => {
@@ -51,7 +50,6 @@ export function Resource({ config }: { config: ResourceConfig }) {
 
   const list = useQuery({ queryKey: [path], queryFn: () => api<{ items: Row[] }>(path) })
   const categories = useQuery({ queryKey: ['categories'], queryFn: () => api<{ items: Array<{ slug: string; name: string }> }>('/categories') })
-  const products = useQuery({ queryKey: ['product-choices'], queryFn: () => api<{ items: Array<{ id: string; name: string }> }>('/products?limit=200'), enabled: !!config.needsProducts })
 
   const attempt = async (action: () => Promise<unknown>, done: string) => {
     setError('')
@@ -110,7 +108,7 @@ export function Resource({ config }: { config: ResourceConfig }) {
             <section key={section.title} className="adm-card">
               <h2>{section.title}</h2>
               {section.lede && <p className="adm-lede">{section.lede}</p>}
-              <FieldRenderer fields={fields} value={editing.form} onChange={(form) => setEditing({ ...editing, form })} categories={categories.data?.items} products={products.data?.items} />
+              <FieldRenderer fields={fields} value={editing.form} onChange={(form) => setEditing({ ...editing, form })} categories={categories.data?.items} />
             </section>
           )
         })}

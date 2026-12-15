@@ -7,12 +7,12 @@ export const slug = z
   .max(120)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Use lowercase letters, numbers and hyphens')
 
-/** Internal path ("/collections/rings"), anchor, or absolute URL. Empty means "no link". */
+/** Internal path ("/collections/rings"), anchor, or absolute URL. Empty means "no link". "//host" is refused: it would leave the site. */
 export const href = z
   .string()
   .trim()
   .max(500)
-  .refine((v) => v === '' || /^(\/|#|https?:\/\/|mailto:|tel:)/.test(v), 'Use a path starting with / or a full https:// URL')
+  .refine((v) => v === '' || /^(\/(?![/\\])|#|https?:\/\/|mailto:|tel:)/.test(v), 'Use a path starting with / or a full https:// URL')
 
 /** A reference to a media-library item. Resolved to a full image object by the API. */
 export const imageRef = z.object({

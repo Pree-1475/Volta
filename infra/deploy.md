@@ -59,6 +59,15 @@ gcloud run jobs deploy volta-seed --project volta-517412 --region us-east4 \
   --max-retries 0 --execute-now --wait
 ```
 
+## Loading the supplier catalogue (once)
+The source document and its images are large and are not in git. From a machine that has them (and `DATABASE_URL` pointing at the
+database, plus the `GCS_BUCKET`/`STORAGE_DRIVER=gcs` settings and Google credentials for the photo bucket):
+```bash
+python3 scripts/extract-kushals.py       # writes apps/api/seed-assets/kushals/ (stops if a product has no price)
+npm run db:import-kushals -w apps/api    # adds what is missing; safe to run again
+```
+Nothing is starred as featured; choose those in the admin (**Products**, tick rows, **Feature**).
+
 ## Your own domain
 Cloud Run's built-in domain mapping works in `us-east4` but is a **Preview** feature (Google: not recommended for
 production because of latency). It is free and fine to start with:

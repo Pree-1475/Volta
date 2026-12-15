@@ -16,9 +16,10 @@ export function Reviews() {
   const [error, setError] = useState('')
   const [filter, setFilter] = useState<'all' | Review['status']>('all')
   const { data } = useQuery({ queryKey: ['reviews'], queryFn: () => api<{ items: Review[] }>('/reviews') })
-  const { data: products } = useQuery({ queryKey: ['product-names'], queryFn: () => api<{ items: Array<{ id: string; name: string }> }>('/products?limit=100') })
-  const nameOf = (id: string | null) => products?.items.find((p) => p.id === id)?.name
   const all = data?.items ?? []
+  const productIds = [...new Set(all.map((r) => r.productId).filter((id): id is string => !!id))].slice(0, 200)
+  const { data: products } = useQuery({ queryKey: ['review-products', productIds.join()], enabled: productIds.length > 0, queryFn: () => api<{ items: Array<{ id: string; name: string }> }>(`/products?ids=${productIds.join(',')}&limit=200`) })
+  const nameOf = (id: string | null) => products?.items.find((p) => p.id === id)?.name
   const shown = filter === 'all' ? all : all.filter((r) => r.status === filter)
 
   const act = async (action: () => Promise<unknown>, done: string) => {

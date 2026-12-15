@@ -57,6 +57,7 @@ export function ProductForm({ product: p, onChange, categories, filters, collect
             {(id) => <input id={id} type="number" className="adm-input" value={p.purity ?? ''} onChange={(e) => set({ purity: num(e.target.value) })} />}
           </Field>
           <Field label="Tag">{(id) => <select id={id} className="adm-select" value={p.badge ?? ''} onChange={(e) => set({ badge: e.target.value === 'new' ? 'new' : null })}><option value="">None</option><option value="new">New</option></select>}</Field>
+          <Field label="Featured" hint="Starred products are listed first in the shop, and can fill home-page “Featured products” sections.">{(id) => <label className="adm-check"><input id={id} type="checkbox" checked={p.featured} onChange={(e) => set({ featured: e.target.checked })} /> Feature this product</label>}</Field>
           <Field label="Position" hint="Smaller numbers come first within its category.">{(id) => <input id={id} type="number" className="adm-input" value={p.sortOrder} onChange={(e) => set({ sortOrder: Number(e.target.value) })} />}</Field>
         </div>
       </section>

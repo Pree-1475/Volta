@@ -4,6 +4,7 @@ import type { ResolvedImage } from '@volta/shared'
 import type { Executor } from '../../db/client'
 import { categories, collections, globals, media, pages, pageVersions, productMedia, type MediaVariant } from '../../db/schema'
 import { badRequest, conflict, notFound } from '../../lib/http'
+import { likePattern } from '../../lib/sql'
 import type { Storage } from '../../lib/storage'
 
 const ALLOWED = new Set(['jpeg', 'png', 'webp', 'avif'])
@@ -13,18 +14,21 @@ type MediaRow = typeof media.$inferSelect
 
 export interface MediaDto { id: string; filename: string; width: number; height: number; bytes: number; altDefault: string; thumbUrl: string; url: string; createdAt: Date }
 
+/** Refuse images that would need more memory to decode than a small server has (a "decompression bomb"). */
+const DECODE_LIMITS = { limitInputPixels: 60_000_000 }
+
 /** Stores the original plus resized WebP variants, and records the result. */
 export async function uploadImage(db: Executor, storage: Storage, file: { buffer: Buffer; filename: string }, uploadedBy: string | null) {
   let meta: sharp.Metadata
   try {
-    meta = await sharp(file.buffer).metadata()
+    meta = await sharp(file.buffer, DECODE_LIMITS).metadata()
   } catch {
     throw badRequest('That file is not a readable image')
   }
   if (!meta.format || !ALLOWED.has(meta.format) || !meta.width || !meta.height) throw badRequest('Upload a JPEG, PNG, WebP or AVIF image')
 
   // Orientation is baked in so every variant displays upright.
-  const oriented = sharp(file.buffer).rotate()
+  const oriented = sharp(file.buffer, DECODE_LIMITS).rotate()
   const rotated = (meta.orientation ?? 1) >= 5
   const width = rotated ? meta.height : meta.width
   const height = rotated ? meta.width : meta.height
@@ -57,7 +61,7 @@ export const toDto = (storage: Storage, m: MediaRow): MediaDto => {
 }
 
 export async function listMedia(db: Executor, q: { search?: string; ids?: string[]; limit: number; offset: number }) {
-  const bySearch = q.search ? or(ilike(media.filename, `%${q.search}%`), ilike(media.altDefault, `%${q.search}%`)) : undefined
+  const bySearch = q.search ? or(ilike(media.filename, likePattern(q.search)), ilike(media.altDefault, likePattern(q.search))) : undefined
   const where = q.ids ? and(bySearch, inArray(media.id, q.ids)) : bySearch
   const [rows, [count]] = await Promise.all([
     db.select().from(media).where(where).orderBy(desc(media.createdAt)).limit(q.limit).offset(q.offset),

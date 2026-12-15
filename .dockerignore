@@ -6,3 +6,6 @@
 apps/api/.data
 docs
 *.md
+apps/api/seed-assets/kushals
+*.docx
+scripts

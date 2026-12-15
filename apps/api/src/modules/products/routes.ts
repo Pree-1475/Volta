@@ -6,16 +6,21 @@ import * as svc from './service'
 
 const idParam = z.object({ id: z.string().uuid() })
 const listQuery = z.object({
-  q: z.string().optional(),
+  q: z.string().max(80).optional(),
+  ids: z.string().max(8000).transform((s) => s.split(',').filter(Boolean)).pipe(z.array(z.string().uuid()).max(200)).optional(),
   category: z.string().uuid().optional(),
   status: z.enum(['draft', 'active', 'archived']).optional(),
+  featured: z.enum(['true', 'false']).transform((v) => v === 'true').optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 })
-const bulkBody = z.object({
-  ids: z.array(z.string().uuid()).min(1),
-  status: z.enum(['draft', 'active', 'archived']),
-})
+const bulkBody = z
+  .object({
+    ids: z.array(z.string().uuid()).min(1).max(500),
+    status: z.enum(['draft', 'active', 'archived']).optional(),
+    featured: z.boolean().optional(),
+  })
+  .refine((b) => b.status !== undefined || b.featured !== undefined, 'Choose what to change')
 const importBody = z.object({
   csv: z.string().min(1),
   dryRun: z.boolean().default(true),
@@ -42,9 +47,10 @@ export async function productRoutes(app: FastifyInstance) {
   })
 
   app.post('/products/bulk', async (req) => {
-    const { ids, status } = bulkBody.parse(req.body)
-    const res = await svc.bulkUpdateStatus(app.db, ids, status)
-    await audit(app.db, req, { action: 'update', entity: 'product', summary: `Set ${res.updated} products to ${status}` })
+    const { ids, ...change } = bulkBody.parse(req.body)
+    const res = await svc.bulkUpdate(app.db, ids, change)
+    const what = [change.status && `set to ${change.status}`, change.featured !== undefined && (change.featured ? 'featured' : 'unfeatured')].filter(Boolean).join(', ')
+    await audit(app.db, req, { action: 'update', entity: 'product', summary: `${res.updated} products ${what}` })
     return res
   })
 

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull, lte } from 'drizzle-orm'
+import { and, count, desc, eq, exists, isNotNull, isNull, lte, notExists, sql } from 'drizzle-orm'
 import type { Executor } from '../../db/client'
 import { PLACEHOLDER_CONTACT, siteSettings } from '@volta/shared'
 import { auditLog, categories, collections, globals, pageVersions, pages, productMedia, productVariants, products, reviews } from '../../db/schema'
@@ -10,8 +10,7 @@ export async function getDashboard(db: Executor) {
     [{ draftCollections }],
     [{ pendingReviews }],
     [{ lowStock }],
-    allProducts,
-    mediaLinks,
+    [{ productsWithoutPhotos }],
     allPages,
     recentAudit,
     [settingsRow],
@@ -25,16 +24,12 @@ export async function getDashboard(db: Executor) {
       .select({ lowStock: count() })
       .from(productVariants)
       .where(and(isNotNull(productVariants.stockQty), lte(productVariants.stockQty, 3))),
-    db.select({ id: products.id }).from(products),
-    db.select({ productId: productMedia.productId }).from(productMedia),
+    db.select({ productsWithoutPhotos: count() }).from(products).where(notExists(db.select({ one: sql`1` }).from(productMedia).where(eq(productMedia.productId, products.id)))),
     db.select().from(pages),
     db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(10),
     db.select({ published: globals.published }).from(globals).where(eq(globals.key, 'settings')).limit(1),
-    db.select({ n: count() }).from(products).where(eq(products.status, 'active')),
+    db.select({ n: count() }).from(products).where(and(eq(products.status, 'active'), exists(db.select({ one: sql`1` }).from(productMedia).where(eq(productMedia.productId, products.id))))),
   ])
-
-  const withPhotos = new Set(mediaLinks.map((m) => m.productId))
-  const productsWithoutPhotos = allProducts.filter((p) => !withPhotos.has(p.id)).length
 
   let unpublishedPageChanges = 0
   let unpublishedPages = 0
@@ -59,11 +54,11 @@ export async function getDashboard(db: Executor) {
       { id: 'contact', label: 'Replace the placeholder phone, WhatsApp number and email', done: !stillPlaceholder && contact.whatsapp !== '', to: '/site' },
       { id: 'about', label: 'Write and publish the About page', done: published('about'), to: '/pages' },
       { id: 'contact-page', label: 'Write and publish the Contact page', done: published('contact'), to: '/pages' },
-      { id: 'products', label: 'Have at least one live product with a photo', done: Number(liveProducts[0]?.n ?? 0) > 0 && productsWithoutPhotos < allProducts.length, to: '/products' },
+      { id: 'products', label: 'Have at least one live product with a photo', done: Number(liveProducts[0]?.n ?? 0) > 0, to: '/products' },
     ],
     counts: {
       drafts: Number(draftProducts) + Number(draftCategories) + Number(draftCollections) + unpublishedPages,
-      productsWithoutPhotos,
+      productsWithoutPhotos: Number(productsWithoutPhotos),
       lowStock: Number(lowStock),
       pendingReviews: Number(pendingReviews),
       unpublishedPageChanges,

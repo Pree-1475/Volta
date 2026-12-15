@@ -4,7 +4,6 @@ import type { FieldProps } from './types'
 
 /** Reference options flow down to nested forms as the plain lists FieldRenderer expects. */
 const nestedProps = (ctx: FieldProps['ctx']) => ({
-  products: ctx.options.productRef.map((o) => ({ id: o.value, name: o.label })),
   collections: ctx.options.collectionRef.map((o) => ({ slug: o.value, title: o.label })),
   categories: ctx.options.categoryRef.map((o) => ({ slug: o.value, name: o.label })),
 })

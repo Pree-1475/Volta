@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm'
+import { and, desc, eq, inArray } from 'drizzle-orm'
 import type { Block } from '@volta/shared'
 import type { Executor } from '../db/client'
-import { categories, collections, products, reviews } from '../db/schema'
+import { categories, products, reviews } from '../db/schema'
 import { collectMediaIds, loadMedia, resolveImageRefs } from '../modules/media/service'
-import { buildProductSummaries, getActiveProductsForCollection, type ProductRow, type ProductSummary } from './catalogue'
+import { buildProductSummaries, queryProducts, type ProductQuery, type ProductRow, type ProductSummary } from './catalogue'
 import type { Storage } from './storage'
 
 type Props = Record<string, unknown>
@@ -11,6 +11,7 @@ interface Ctx { db: Executor; storage: Storage }
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
 const list = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+const SHOWCASE_PER_TAB = 12
 const limitOf = (v: unknown, fallback: number) => (typeof v === 'number' && v > 0 ? Math.min(v, 48) : fallback)
 
 async function summariesFor({ db, storage }: Ctx, rows: ProductRow[]): Promise<ProductSummary[]> {
@@ -24,27 +25,21 @@ async function activeProductsByIds(db: Executor, ids: string[]): Promise<Product
   return ids.map((id) => byId.get(id)).filter((r): r is ProductRow => !!r) // keep the editor's order
 }
 
-async function productsOfCollection(db: Executor, slug: string): Promise<ProductRow[]> {
-  const [col] = await db.select().from(collections).where(and(eq(collections.slug, slug), eq(collections.status, 'active'))).limit(1)
-  return col ? getActiveProductsForCollection(db, col) : []
-}
-
-async function productsOfCategory(db: Executor, slug: string): Promise<ProductRow[]> {
-  const [cat] = await db.select({ id: categories.id }).from(categories).where(and(eq(categories.slug, slug), eq(categories.status, 'active'))).limit(1)
-  if (!cat) return []
-  return db.select().from(products).where(and(eq(products.categoryId, cat.id), eq(products.status, 'active'))).orderBy(asc(products.sortOrder))
-}
+/** The first `limit` active products of a collection, a category, or the ones the owner starred. */
+const firstOf = async (db: Executor, limit: number, query: Partial<ProductQuery>) => (await queryProducts(db, { ...query, limit, offset: 0 })).rows
 
 /** Server-side data a block needs beyond its own props (live products, reviews, ...). */
 const dataResolvers: Record<string, (ctx: Ctx, props: Props) => Promise<unknown>> = {
   async product_carousel(ctx, props) {
     const { db } = ctx
     const source = text(props.sourceType)
+    const limit = limitOf(props.limit, 12)
     const rows =
-      source === 'manual' ? await activeProductsByIds(db, list<string>(props.productIds))
-      : source === 'category' ? await productsOfCategory(db, text(props.categorySlug))
-      : await productsOfCollection(db, text(props.collectionSlug))
-    return { products: await summariesFor(ctx, rows.slice(0, limitOf(props.limit, 12))) }
+      source === 'manual' ? (await activeProductsByIds(db, list<string>(props.productIds))).slice(0, limit)
+      : source === 'category' ? await firstOf(db, limit, { categories: [text(props.categorySlug)] })
+      : source === 'featured' ? await firstOf(db, limit, { featured: true })
+      : await firstOf(db, limit, { collections: [text(props.collectionSlug)] })
+    return { products: await summariesFor(ctx, rows) }
   },
 
   async idols_feature(ctx, props) {
@@ -63,8 +58,12 @@ const dataResolvers: Record<string, (ctx: Ctx, props: Props) => Promise<unknown>
       const tabSlugs = list<string>(c.tabCategorySlugs)
       const cats = tabSlugs.length ? await ctx.db.select({ slug: categories.slug, name: categories.name }).from(categories).where(inArray(categories.slug, tabSlugs)) : []
       const nameBySlug = new Map(cats.map((x) => [x.slug, x.name]))
+      // A page of the collection, plus a page per tab so each tab has something to show without sending the whole collection.
+      const collectionSlug = text(c.collectionSlug)
+      const pages = await Promise.all([firstOf(ctx.db, SHOWCASE_PER_TAB, { collections: [collectionSlug] }), ...tabSlugs.map((s) => firstOf(ctx.db, SHOWCASE_PER_TAB, { collections: [collectionSlug], categories: [s] }))])
+      const rows = [...new Map(pages.flat().map((r) => [r.id, r])).values()]
       out.push({
-        products: await summariesFor(ctx, await productsOfCollection(ctx.db, text(c.collectionSlug))),
+        products: await summariesFor(ctx, rows),
         tabs: tabSlugs.filter((s) => nameBySlug.has(s)).map((s) => ({ slug: s, label: nameBySlug.get(s)! })),
       })
     }

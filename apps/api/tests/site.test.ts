@@ -71,3 +71,16 @@ describe('SEO files', () => {
     expect((await page('/robots.txt', { host: 'evil.example' })).body).toContain('Sitemap: https://shop.test/sitemap.xml')
   })
 })
+
+describe('client address', () => {
+  it('ignores a forged X-Forwarded-For when rate limiting: only the proxy-added address counts', async () => {
+    // Cloud Run appends the real client address. A forged leftmost entry must not become the client's identity.
+    const seen = async (xff: string) => {
+      const res = await t.app.inject({ method: 'GET', url: '/healthz', headers: { 'x-forwarded-for': xff }, remoteAddress: '10.0.0.1' })
+      return res.headers['x-ratelimit-remaining']
+    }
+    const a = Number(await seen('1.1.1.1, 203.0.113.9'))
+    const b = Number(await seen('2.2.2.2, 203.0.113.9')) // different forged value, same real client
+    expect(b).toBe(a - 1)
+  })
+})

@@ -73,15 +73,14 @@ export function usePage(slug, previewToken) {
   return previewToken ? previewState : cached
 }
 
-export function useProducts(params = {}) {
+/** Products matching the query (category/collection are comma-separated slugs, filters is JSON text). Pass null to wait. */
+export function useProducts(params) {
   const sp = new URLSearchParams()
-  if (params.category) sp.set('category', params.category)
-  if (params.collection) sp.set('collection', params.collection)
-  if (params.q) sp.set('q', params.q)
-  if (params.limit) sp.set('limit', String(params.limit))
-  if (params.offset) sp.set('offset', String(params.offset))
+  for (const key of ['category', 'collection', 'q', 'filters', 'sort', 'limit', 'offset']) {
+    if (params?.[key]) sp.set(key, String(params[key]))
+  }
   const qs = sp.toString() ? `?${sp.toString()}` : ''
-  return useApi(`products:${qs}`, () => apiFetch(`/products${qs}`))
+  return useApi(params ? `products:${qs}` : null, () => apiFetch(`/products${qs}`))
 }
 
 export function useProduct(slug) {

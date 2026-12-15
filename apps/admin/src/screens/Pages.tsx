@@ -120,11 +120,6 @@ export function Pages() {
     enabled: !!editingId,
   })
 
-  const { data: products } = useQuery({
-    queryKey: ['products-ref'],
-    queryFn: () => api<{ items: Array<{ id: string; name: string; slug: string }> }>('/products?limit=200'),
-    enabled: !!editingId,
-  })
   const { data: collections } = useQuery({
     queryKey: ['collections-ref'],
     queryFn: () => api<{ items: Array<{ id: string; title: string; slug: string }> }>('/collections'),
@@ -251,7 +246,6 @@ export function Pages() {
                   onChange={(nextProps) =>
                     setBlocks(blocks.map((x) => (x.id === selectedBlock.id ? { ...x, props: nextProps } : x)))
                   }
-                  products={products?.items || []}
                   collections={collections?.items || []}
                   categories={categories?.items || []}
                 />

@@ -1,9 +1,9 @@
 import type { FieldProps, ImageRef } from './types'
 
-/** Pick several products or categories by toggling chips. */
+/** Pick several categories by toggling chips (products have their own searching picker). */
 export function MultiPickField({ spec, value, set, ctx }: FieldProps) {
   const selected = Array.isArray(value) ? (value as string[]) : []
-  const options = ctx.options[spec.type === 'productList' ? 'productRef' : 'categoryRef']
+  const options = ctx.options.categoryRef
   return (
     <fieldset className="adm-field" style={{ border: 0, padding: 0 }}>
       <legend style={{ fontSize: 12, fontWeight: 500, marginBottom: 6 }}>{spec.label}</legend>

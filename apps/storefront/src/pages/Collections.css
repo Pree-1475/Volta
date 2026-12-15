@@ -371,3 +371,6 @@
   line-height: 1.7;
   color: #555a62;
 }
+
+.col-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 40px; }
+.col-pagination .col-pill:disabled { opacity: 0.4; cursor: default; }

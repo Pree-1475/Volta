@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import ProductCard from '../../components/ui/ProductCard.jsx'
+import Pager from '../../components/ui/Pager'
 import { toCard } from '../../lib/toCard.js'
 import { useLabel } from '../../api/SiteContext.jsx'
 import { useListing } from './ListingProvider.jsx'
@@ -11,32 +12,36 @@ const SORTS = [
   { value: 'price-desc', label: 'Price: High to Low' },
 ]
 
+// Past this many categories a row of pills stops being usable, so they become a drop-down.
+const MAX_PILLS = 12
+
 /** Filter sidebar, category pills, sort and the product grid, with editorial tiles slotted between products. */
 export default function ProductListing({ props }) {
-  const { categories, groups, loading, filtered, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters } = useListing()
+  const { categories, groups, loading, products, activeCategory, setActiveCategory, selected, toggle, clearAll, sortBy, setSortBy, hasFilters, page, setPage, total, totalPages } = useListing()
   const [filtersOpen, setFiltersOpen] = useState(false)
   const clearLabel = useLabel('clearFilters')
   const noMatches = useLabel('noMatches')
   const resetLabel = useLabel('resetFilters')
-  const tiles = props.tiles || []
+  // Editorial tiles belong to the first page only; repeating them on every page of a large catalogue would be noise.
+  const tiles = page === 1 ? props.tiles || [] : []
 
   // A tile appears after its Nth product, but only when enough products follow it to keep the grid balanced.
   const entries = useMemo(() => {
     const out = []
-    filtered.forEach((product, i) => {
+    products.forEach((product, i) => {
       out.push({ type: 'product', key: product.id, product })
       const tile = tiles.find((t) => t.afterIndex === i + 1)
-      if (tile && filtered.length >= i + 3) out.push({ type: 'tile', key: `tile-${tile.afterIndex}`, tile })
+      if (tile && products.length >= i + 3) out.push({ type: 'tile', key: `tile-${tile.afterIndex}`, tile })
     })
     return out
-  }, [filtered, tiles])
+  }, [products, tiles])
 
   return (
     <div className="col-body">
       <aside className={`col-sidebar${filtersOpen ? ' is-open' : ''}`} aria-label="Filter products">
         {hasFilters && (
           <div className="col-sidebar__head">
-            <span className="text-xs font-medium">{filtered.length} pieces</span>
+            <span className="text-xs font-medium">{total} pieces</span>
             <button type="button" className="col-sidebar__clear" onClick={clearAll}>{clearLabel}</button>
           </div>
         )}
@@ -59,13 +64,23 @@ export default function ProductListing({ props }) {
 
       <section aria-label="Product catalog">
         <div className="col-topbar">
-          <div className="col-pills" role="tablist" aria-label="Category filter">
-            {[{ slug: 'all', name: 'All' }, ...categories].map((c) => (
-              <button key={c.slug} type="button" role="tab" aria-selected={activeCategory === c.slug} className={`col-pill${activeCategory === c.slug ? ' is-active' : ''}`} onClick={() => setActiveCategory(c.slug)}>
-                {c.name}
-              </button>
-            ))}
-          </div>
+          {categories.length > MAX_PILLS ? (
+            <label className="col-sort">
+              <span className="sr-only">Category</span>
+              <select value={activeCategory} onChange={(e) => setActiveCategory(e.target.value)} aria-label="Category">
+                <option value="all">All categories</option>
+                {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+            </label>
+          ) : (
+            <div className="col-pills" role="tablist" aria-label="Category filter">
+              {[{ slug: 'all', name: 'All' }, ...categories].map((c) => (
+                <button key={c.slug} type="button" role="tab" aria-selected={activeCategory === c.slug} className={`col-pill${activeCategory === c.slug ? ' is-active' : ''}`} onClick={() => setActiveCategory(c.slug)}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="col-actions">
             <button type="button" className="col-filter-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((o) => !o)}>
               {filtersOpen ? 'Hide Filters' : 'Filters'}
@@ -105,6 +120,7 @@ export default function ProductListing({ props }) {
             )}
           </ul>
         )}
+        {!loading && <Pager page={page} totalPages={totalPages} onPage={setPage} />}
       </section>
     </div>
   )

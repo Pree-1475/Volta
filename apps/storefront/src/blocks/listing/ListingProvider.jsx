@@ -1,73 +1,71 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { apiFetch, useApi, useProducts } from '../../api/client.js'
 import { useSite } from '../../api/SiteContext.jsx'
 
 const ListingContext = createContext(null)
 export const useListing = () => useContext(ListingContext)
 
-/** Product ids of one collection, fetched on demand (collections can be hand-picked or rule-based). */
-function useCollectionIds(slugs) {
-  const [ids, setIds] = useState({})
-  const key = slugs.join('|')
-  useEffect(() => {
-    let cancelled = false
-    slugs.forEach((slug) => {
-      apiFetch(`/products?collection=${encodeURIComponent(slug)}&limit=200`)
-        .then((d) => { if (!cancelled) setIds((prev) => ({ ...prev, [slug]: new Set(d.items.map((p) => p.id)) })) })
-        .catch(() => {})
-    })
-    return () => { cancelled = true }
-  }, [key])
-  return ids
-}
+const PAGE_SIZE = 24
 
 /**
- * State for the shop page, shared by its blocks: which category is active, which filters are ticked,
- * and the resulting product list. The URL (/collections/:slug) picks a category or a collection to start from.
+ * State for the shop page, shared by its blocks: which category is active, which filters are ticked, the sort order
+ * and the page. The catalogue is large, so the server does the filtering, sorting and paging; this only asks for one page.
+ * The URL (/collections/:slug) picks the category or collection to start from; ?page=N is the page.
  */
 export function ListingProvider({ slug, children }) {
   const { site } = useSite()
   const categories = site?.categories || []
-  const { data: productData, loading } = useProducts({ limit: 200 })
   const { data: filterData } = useApi('filters', () => apiFetch('/filters'))
   const { data: collectionData } = useApi('collections', () => apiFetch('/collections'))
-  const products = productData?.items || []
   const collections = collectionData?.items || []
-
   const routeCollection = collections.find((c) => c.slug === slug) || null
-  const [activeCategory, setActiveCategory] = useState('all')
-  const [selected, setSelected] = useState({})
-  const [sortBy, setSortBy] = useState('featured')
 
-  // Re-apply the starting point whenever the URL changes.
-  useEffect(() => {
-    const isCategory = categories.some((c) => c.slug === slug)
-    setActiveCategory(isCategory ? slug : 'all')
-    setSelected(!isCategory && routeCollection ? { collection: [routeCollection.slug] } : {})
-  }, [slug, categories.length, routeCollection?.slug])
+  // What the URL starts from, until the shopper changes something.
+  const urlCategory = categories.some((c) => c.slug === slug) ? slug : null
+  const urlCollection = !urlCategory && routeCollection ? routeCollection.slug : null
+  const base = useMemo(() => ({ activeCategory: urlCategory ?? 'all', selected: urlCollection ? { collection: [urlCollection] } : {}, sortBy: 'featured' }), [urlCategory, urlCollection])
+  const [edit, setEdit] = useState({ slug, value: null })
+  const state = edit.slug === slug && edit.value ? edit.value : base
+  const { activeCategory, selected, sortBy } = state
 
-  const collectionIds = useCollectionIds(selected.collection || [])
-
-  const toggle = (group, value) => setSelected((prev) => {
-    const current = prev[group] || []
-    return { ...prev, [group]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] }
+  const [searchParams, setSearchParams] = useSearchParams()
+  const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1)
+  const setPage = (n) => {
+    const next = new URLSearchParams(searchParams)
+    if (n > 1) next.set('page', String(n)); else next.delete('page')
+    setSearchParams(next)
+  }
+  // Any change to the filters starts again from page 1.
+  const update = (change) => {
+    setEdit({ slug, value: change(state) })
+    if (searchParams.has('page')) setPage(1)
+  }
+  const setActiveCategory = (c) => update((s) => ({ ...s, activeCategory: c }))
+  const setSortBy = (sort) => update((s) => ({ ...s, sortBy: sort }))
+  const toggle = (group, value) => update((s) => {
+    const current = s.selected[group] || []
+    return { ...s, selected: { ...s.selected, [group]: current.includes(value) ? current.filter((v) => v !== value) : [...current, value] } }
   })
-  const clearAll = () => { setActiveCategory('all'); setSelected({}) }
+  const clearAll = () => update((s) => ({ ...s, activeCategory: 'all', selected: {} }))
 
-  const filtered = useMemo(() => {
-    let list = products.filter((p) => {
-      if (activeCategory !== 'all' && p.category?.slug !== activeCategory) return false
-      return Object.entries(selected).every(([key, values]) => {
-        if (!values.length) return true
-        if (key === 'category') return values.includes(p.category?.slug)
-        if (key === 'collection') return values.some((s) => collectionIds[s]?.has(p.id))
-        return (p.attributes?.[key] || []).some((v) => values.includes(v))
-      })
-    })
-    if (sortBy === 'price-asc') list = [...list].sort((a, b) => a.price - b.price)
-    if (sortBy === 'price-desc') list = [...list].sort((a, b) => b.price - a.price)
-    return list
-  }, [products, activeCategory, selected, sortBy, collectionIds])
+  // The category pills win over the sidebar's category ticks, as they always have.
+  const categoryList = activeCategory !== 'all' ? [activeCategory] : selected.category || []
+  const attributes = Object.fromEntries(Object.entries(selected).filter(([key, values]) => key !== 'category' && key !== 'collection' && values.length))
+  const query = {
+    category: categoryList.join(','),
+    collection: (selected.collection || []).join(','),
+    filters: Object.keys(attributes).length ? JSON.stringify(attributes) : '',
+    sort: sortBy === 'featured' ? '' : sortBy,
+    limit: PAGE_SIZE,
+    offset: (page - 1) * PAGE_SIZE,
+  }
+  // Wait for the category/collection lists before the first request, so a collection page does not briefly load everything.
+  const ready = !slug || (categories.length > 0 && !!collectionData)
+  const { data: productData, loading } = useProducts(ready ? query : null)
+  const products = productData?.items || []
+  const total = productData?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
   const activeCat = categories.find((c) => c.slug === activeCategory)
   const title = activeCat?.name || routeCollection?.title || `${site?.settings?.brand?.name || ''} Collection`.trim()
@@ -81,8 +79,9 @@ export function ListingProvider({ slug, children }) {
   })), [filterData, categories, collections])
 
   const value = {
-    categories, groups, loading, filtered, activeCategory, setActiveCategory,
+    categories, groups, loading: loading || !ready, products, activeCategory, setActiveCategory,
     selected, toggle, clearAll, sortBy, setSortBy, title,
+    page, setPage, total, totalPages,
     description: routeCollection?.description || '',
     hasFilters: activeCategory !== 'all' || Object.values(selected).some((v) => v.length),
   }

@@ -48,7 +48,7 @@ const categories: ResourceConfig = {
 }
 
 const collections: ResourceConfig = {
-  title: 'Collections', singular: 'collection', path: '/collections', detail: true, needsProducts: true,
+  title: 'Collections', singular: 'collection', path: '/collections', detail: true,
   lede: 'Hand-picked or automatic groups of products with their own page, such as Best Sellers or New Arrivals.',
   columns: [{ label: 'Title', cell: (r) => <strong>{String(r.title)}</strong> }, { label: 'Address', cell: (r) => `/collections/${String(r.slug)}` }, { label: 'Type', cell: (r) => String(r.type) }, { label: 'Status', cell: (r) => badge(r.status) }],
   blank: { title: '', slug: '', description: '', hero: { mediaId: null, alt: '' }, type: 'manual', rule: { categorySlugs: [], badge: '', minPrice: null, maxPrice: null }, filterable: false, status: 'active', sortOrder: 0, productIds: [], seoTitle: '', seoDescription: '' },

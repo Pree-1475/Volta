@@ -13,7 +13,9 @@ export interface AppDeps { config: Config; db: Db; storage: Storage }
 
 export async function buildApp({ config, db, storage }: AppDeps) {
   const app = Fastify({
-    trustProxy: true, // behind Cloud Run's load balancer
+    // Exactly one proxy (Cloud Run's front end) sits in front. `true` would trust a client-supplied X-Forwarded-For
+    // and let anyone dodge the per-IP rate limits by changing it.
+    trustProxy: (_address, hop) => hop < 1,
     bodyLimit: 2 * 1024 * 1024,
     logger: config.NODE_ENV === 'test' ? false : { level: config.LOG_LEVEL, ...(config.isProd ? {} : { transport: { target: 'pino-pretty', options: { colorize: true, ignore: 'pid,hostname' } } }) },
     genReqId: (req) => (req.headers['x-cloud-trace-context'] as string | undefined)?.split('/')[0] ?? crypto.randomUUID(),

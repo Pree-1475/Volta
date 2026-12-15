@@ -12,7 +12,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
-    "db:seed": "tsx --env-file-if-exists=.env src/db/seed/cli.ts"
+    "db:seed": "tsx --env-file-if-exists=.env src/db/seed/cli.ts",
+    "db:import-kushals": "tsx --env-file-if-exists=.env src/db/seed/kushals-cli.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",

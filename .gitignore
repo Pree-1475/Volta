@@ -27,3 +27,8 @@ npm-debug.log*
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# Supplier catalogue source files (large; imported once with npm run db:import-kushals)
+apps/api/seed-assets/kushals/
+*.docx
+__pycache__/

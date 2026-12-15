@@ -33,14 +33,14 @@ export const categoryGrid = defineBlock({
 export const productCarousel = defineBlock({
   type: 'product_carousel',
   label: 'Product carousel',
-  description: 'A scrolling row of product cards. Pick products by hand, or pull from a collection or category.',
+  description: 'A scrolling row of product cards. Pick products by hand, or pull from a collection, a category, or the products you have starred as Featured.',
   templates: GENERAL,
   schema: z
     .object({
       heading: z.string().trim().max(120).default(''),
       linkLabel: z.string().trim().max(60).default(''),
       link: href.default(''),
-      sourceType: z.enum(['manual', 'collection', 'category']).default('collection'),
+      sourceType: z.enum(['manual', 'collection', 'category', 'featured']).default('collection'),
       productIds: z.array(z.string().uuid()).max(24).default([]),
       collectionSlug: slug.optional().or(z.literal('')),
       categorySlug: slug.optional().or(z.literal('')),
@@ -55,7 +55,7 @@ export const productCarousel = defineBlock({
     { key: 'heading', label: 'Heading', type: 'text' },
     { key: 'linkLabel', label: 'Link text', type: 'text', hint: 'e.g. Browse Collection' },
     { key: 'link', label: 'Link', type: 'link' },
-    { key: 'sourceType', label: 'Products come from', type: 'select', options: [{ value: 'collection', label: 'A collection' }, { value: 'category', label: 'A category' }, { value: 'manual', label: 'Hand-picked products' }] },
+    { key: 'sourceType', label: 'Products come from', type: 'select', options: [{ value: 'collection', label: 'A collection' }, { value: 'category', label: 'A category' }, { value: 'featured', label: 'Featured products (starred in Products)' }, { value: 'manual', label: 'Hand-picked products' }] },
     { key: 'collectionSlug', label: 'Collection', type: 'collectionRef', showIf: { key: 'sourceType', equals: 'collection' } },
     { key: 'categorySlug', label: 'Category', type: 'categoryRef', showIf: { key: 'sourceType', equals: 'category' } },
     { key: 'productIds', label: 'Products', type: 'productList', showIf: { key: 'sourceType', equals: 'manual' } },

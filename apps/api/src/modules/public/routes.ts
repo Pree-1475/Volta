@@ -6,13 +6,31 @@ import * as svc from './service'
 
 const slugParam = z.object({ slug: z.string().min(1) })
 const pageQuery = z.object({ preview: z.string().optional() })
-const productsQuery = z.object({
-  category: z.string().optional(),
-  collection: z.string().optional(),
-  q: z.string().optional(),
-  limit: z.coerce.number().int().min(1).max(200).default(50),
-  offset: z.coerce.number().int().min(0).default(0),
+const csv = z.string().max(500).transform((s) => s.split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20))
+// z.coerce.boolean() would read the text "false" as true, so spell the two values out.
+const flag = z.enum(['true', 'false']).transform((v) => v === 'true')
+const attributeFilters = z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.array(z.string().min(1).max(60)).max(30)).refine((o) => Object.keys(o).length <= 10, 'Too many filters')
+/** `filters` arrives as JSON text, e.g. {"colour":["Red","Blue"]}. */
+const filtersParam = z.string().max(2000).transform((text, ctx) => {
+  try {
+    const parsed = attributeFilters.safeParse(JSON.parse(text))
+    if (parsed.success) return parsed.data
+  } catch { /* falls through to the issue below */ }
+  ctx.addIssue({ code: 'custom', message: 'filters must be JSON like {"colour":["Red"]}' })
+  return z.NEVER
 })
+const productsQuery = z
+  .object({
+    category: csv.optional(),
+    collection: csv.optional(),
+    q: z.string().trim().max(80).optional(),
+    featured: flag.optional(),
+    filters: filtersParam.optional(),
+    sort: z.enum(['featured', 'price-asc', 'price-desc', 'newest']).default('featured'),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+    offset: z.coerce.number().int().min(0).max(100_000).default(0),
+  })
+  .transform(({ category, collection, filters, ...rest }) => ({ ...rest, categories: category, collections: collection, attributes: filters }))
 const searchQuery = z.object({
   q: z.string().default(''),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -80,7 +98,7 @@ export async function publicRoutes(app: FastifyInstance) {
     svc.subscribeEmail(app.db, req.body),
   )
 
-  app.post('/pincode-check', async (req) => svc.checkPincode(app.db, req.body))
+  app.post('/pincode-check', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => svc.checkPincode(app.db, req.body))
 }
 
 export async function seoRootRoutes(app: FastifyInstance) {

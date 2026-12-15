@@ -32,6 +32,7 @@ export const products = pgTable(
     material: text('material').notNull().default(''),
     purity: integer('purity'),
     badge: text('badge', { enum: ['new'] }),
+    featured: boolean('featured').notNull().default(false),
     status: statusCol(),
     sortOrder: integer('sort_order').notNull().default(0),
     attributes: jsonb('attributes').$type<Record<string, string[]>>().notNull().default({}),

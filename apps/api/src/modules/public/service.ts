@@ -15,7 +15,7 @@ import {
   reviews,
   subscribers,
 } from '../../db/schema'
-import { buildProductSummaries, getActiveProductsForCollection } from '../../lib/catalogue'
+import { buildProductSummaries, queryProducts, type ProductQuery } from '../../lib/catalogue'
 import { resolveBlocks } from '../../lib/resolve-blocks'
 import { notFound } from '../../lib/http'
 import type { Storage } from '../../lib/storage'
@@ -101,35 +101,9 @@ export async function getPublicPage(db: Executor, storage: Storage, slug: string
   }
 }
 
-export async function listPublicProducts(
-  db: Executor,
-  storage: Storage,
-  opts: { category?: string; collection?: string; q?: string; limit: number; offset: number },
-) {
-  let rows = await db.select().from(products).where(eq(products.status, 'active')).orderBy(asc(products.sortOrder), asc(products.name))
-
-  if (opts.category) {
-    const [cat] = await db.select().from(categories).where(and(eq(categories.slug, opts.category), eq(categories.status, 'active'))).limit(1)
-    if (!cat) return { items: [], total: 0 }
-    rows = rows.filter((p) => p.categoryId === cat.id)
-  }
-
-  if (opts.collection) {
-    const [col] = await db.select().from(collections).where(and(eq(collections.slug, opts.collection), eq(collections.status, 'active'))).limit(1)
-    if (!col) return { items: [], total: 0 }
-    const colRows = await getActiveProductsForCollection(db, col)
-    const allowed = new Set(colRows.map((r) => r.id))
-    rows = rows.filter((p) => allowed.has(p.id))
-  }
-
-  if (opts.q) {
-    const q = opts.q.trim().toLowerCase()
-    rows = rows.filter((p) => p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || p.material.toLowerCase().includes(q))
-  }
-
-  const total = rows.length
-  const pageRows = rows.slice(opts.offset, opts.offset + opts.limit)
-  return { items: await buildProductSummaries(db, storage, pageRows), total }
+export async function listPublicProducts(db: Executor, storage: Storage, query: ProductQuery) {
+  const { rows, total } = await queryProducts(db, query)
+  return { items: await buildProductSummaries(db, storage, rows), total }
 }
 
 export async function getPublicProduct(db: Executor, storage: Storage, slug: string) {
@@ -169,17 +143,15 @@ export async function getRelatedProducts(db: Executor, storage: Storage, slug: s
   const [p] = await db.select().from(products).where(and(eq(products.slug, slug), eq(products.status, 'active'))).limit(1)
   if (!p) throw notFound('Product')
 
-  const others = await db
-    .select()
-    .from(products)
-    .where(and(eq(products.status, 'active'), ne(products.id, p.id)))
-    .orderBy(asc(products.sortOrder))
-
-  const diffCat = others.filter((o) => o.categoryId !== p.categoryId)
-  const sameCat = others.filter((o) => o.categoryId === p.categoryId)
+  const others = and(eq(products.status, 'active'), ne(products.id, p.id))
+  const order = [desc(products.featured), asc(products.sortOrder), asc(products.name)]
+  const [sameCat, diffCat] = await Promise.all([
+    db.select().from(products).where(and(others, eq(products.categoryId, p.categoryId))).orderBy(...order).limit(4),
+    db.select().from(products).where(and(others, ne(products.categoryId, p.categoryId))).orderBy(...order).limit(4),
+  ])
 
   const [lookWith, youMayLike] = await Promise.all([
-    buildProductSummaries(db, storage, diffCat.slice(0, 4)),
+    buildProductSummaries(db, storage, diffCat),
     buildProductSummaries(db, storage, [...sameCat, ...diffCat].slice(0, 4)),
   ])
   return { lookWith, youMayLike }
@@ -206,7 +178,7 @@ export async function getPublicCollection(db: Executor, storage: Storage, slug: 
   if (!col) throw notFound('Collection')
   const mediaMap = await loadMedia(db, [col.heroMediaId])
   const m = col.heroMediaId ? mediaMap.get(col.heroMediaId) : undefined
-  const prodRows = await getActiveProductsForCollection(db, col)
+  const { rows: prodRows } = await queryProducts(db, { collections: [col.slug], limit: 200, offset: 0 })
   return {
     collection: {
       slug: col.slug,

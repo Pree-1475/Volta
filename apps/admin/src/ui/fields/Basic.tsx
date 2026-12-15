@@ -57,7 +57,7 @@ export function RichField({ spec, value, set }: FieldProps) {
 }
 
 export function SelectField({ spec, value, set, ctx }: FieldProps) {
-  const options = spec.type === 'select' ? spec.options ?? [] : ctx.options[spec.type as 'productRef' | 'collectionRef' | 'categoryRef']
+  const options = spec.type === 'select' ? spec.options ?? [] : ctx.options[spec.type as 'collectionRef' | 'categoryRef']
   return (
     <Field label={spec.label} hint={spec.hint}>
       {(id) => (

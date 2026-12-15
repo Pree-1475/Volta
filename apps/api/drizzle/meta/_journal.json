@@ -8,6 +8,20 @@
       "when": 1796994526601,
       "tag": "0000_right_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797265058245,
+      "tag": "0001_exotic_hulk",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797300000000,
+      "tag": "0002_clear_guessed_material",
+      "breakpoints": true
     }
   ]
 }

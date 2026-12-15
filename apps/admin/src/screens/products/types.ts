@@ -8,6 +8,7 @@ export interface ProductRow {
   variantCount: number
   mediaCount: number
   primaryMediaId: string | null
+  featured: boolean
 }
 
 export interface Variant { id?: string; label: string; sku: string; price: number; compareAt: number | null; weightG: number | null; heightIn: number | null; stockQty: number | null }
@@ -22,6 +23,7 @@ export interface ProductDetail {
   material: string
   purity: number | null
   badge: 'new' | null
+  featured: boolean
   status: 'draft' | 'active' | 'archived'
   sortOrder: number
   /** Filter key → ticked option names. */
@@ -36,7 +38,7 @@ export interface ProductDetail {
 export const emptyVariant = (): Variant => ({ label: '', sku: '', price: 999, compareAt: null, weightG: null, heightIn: null, stockQty: null })
 
 export const emptyProduct = (categoryId = ''): ProductDetail => ({
-  slug: '', name: '', categoryId, description: '', material: '', purity: null, badge: null, status: 'draft', sortOrder: 0,
+  slug: '', name: '', categoryId, description: '', material: '', purity: null, badge: null, featured: false, status: 'draft', sortOrder: 0,
   attributes: {}, seoTitle: '', seoDescription: '', variants: [{ ...emptyVariant(), label: 'Standard' }], media: [], collectionIds: [],
 })
 

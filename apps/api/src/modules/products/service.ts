@@ -5,16 +5,20 @@ import type { Executor } from '../../db/client'
 type ProductInput = z.infer<typeof productInput>
 import { categories, collectionProducts, productMedia, productVariants, products } from '../../db/schema'
 import { badRequest, notFound, rethrowUnique } from '../../lib/http'
+import { likePattern } from '../../lib/sql'
+import { csvCell, parseCsv, unescapeCell } from './csv'
 
 export async function listProducts(
   db: Executor,
-  opts: { q?: string; category?: string; status?: 'draft' | 'active' | 'archived'; limit: number; offset: number },
+  opts: { q?: string; ids?: string[]; category?: string; status?: 'draft' | 'active' | 'archived'; featured?: boolean; limit: number; offset: number },
 ) {
   const conds: SQL[] = []
   if (opts.status) conds.push(eq(products.status, opts.status))
+  if (opts.ids) conds.push(inArray(products.id, opts.ids))
   if (opts.category) conds.push(eq(products.categoryId, opts.category))
+  if (opts.featured !== undefined) conds.push(eq(products.featured, opts.featured))
   if (opts.q) {
-    const pattern = `%${opts.q}%`
+    const pattern = likePattern(opts.q)
     conds.push(or(ilike(products.name, pattern), ilike(products.slug, pattern))!)
   }
   const where = conds.length ? and(...conds) : undefined
@@ -132,6 +136,7 @@ export async function createProduct(db: Executor, input: ProductInput) {
           material: input.material,
           purity: input.purity ?? null,
           badge: input.badge ?? null,
+          featured: input.featured,
           status: input.status,
           sortOrder: input.sortOrder,
           attributes: input.attributes,
@@ -162,6 +167,7 @@ export async function updateProduct(db: Executor, id: string, input: ProductInpu
           material: input.material,
           purity: input.purity ?? null,
           badge: input.badge ?? null,
+          featured: input.featured,
           status: input.status,
           sortOrder: input.sortOrder,
           attributes: input.attributes,
@@ -183,27 +189,24 @@ export async function deleteProduct(db: Executor, id: string) {
   await db.delete(products).where(eq(products.id, id))
 }
 
-export async function bulkUpdateStatus(db: Executor, ids: string[], status: 'draft' | 'active' | 'archived') {
+export async function bulkUpdate(db: Executor, ids: string[], change: { status?: 'draft' | 'active' | 'archived'; featured?: boolean }) {
   if (!ids.length) return { updated: 0 }
-  const rows = await db
-    .update(products)
-    .set({ status, updatedAt: new Date() })
-    .where(inArray(products.id, ids))
-    .returning({ id: products.id })
+  const rows = await db.update(products).set({ ...change, updatedAt: new Date() }).where(inArray(products.id, ids)).returning({ id: products.id })
   return { updated: rows.length }
 }
 
 export async function exportProductsCsv(db: Executor) {
-  const { items } = await listProducts(db, { limit: 1000, offset: 0 })
-  const header = 'slug,name,category_slug,status,price_inr,material'
-  const lines = items.map((p) =>
-    [p.slug, p.name, p.category?.slug ?? '', p.status, p.price, p.material].map((v) => JSON.stringify(String(v))).join(','),
-  )
-  return [header, ...lines].join('\n')
+  const lines = ['slug,name,category_slug,status,price_inr,material']
+  for (let offset = 0; ; offset += 200) {
+    const { items } = await listProducts(db, { limit: 200, offset })
+    for (const p of items) lines.push([p.slug, p.name, p.category?.slug ?? '', p.status, p.price, p.material].map(csvCell).join(','))
+    if (items.length < 200) break
+  }
+  return lines.join('\n')
 }
 
 export async function importProductsCsv(db: Executor, csv: string, dryRun: boolean) {
-  const lines = csv.trim().split(/\r?\n/).filter(Boolean)
+  const lines = parseCsv(csv)
   if (lines.length < 2) throw badRequest('CSV must have a header row and at least one data row')
 
   const cats = await db.select().from(categories)
@@ -211,8 +214,7 @@ export async function importProductsCsv(db: Executor, csv: string, dryRun: boole
   const results: Array<{ row: number; slug: string; action: 'create' | 'update' | 'error'; message?: string }> = []
 
   for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i]!.split(',').map((s) => s.replace(/^"|"$/g, '').trim())
-    const [slug, name, categorySlug, statusRaw, priceRaw, material = ''] = cols
+    const [slug, name, categorySlug, statusRaw, priceRaw, material = ''] = lines[i]!.map(unescapeCell)
     if (!slug || !name || !categorySlug) {
       results.push({ row: i + 1, slug: slug ?? '', action: 'error', message: 'Missing slug, name, or category_slug' })
       continue

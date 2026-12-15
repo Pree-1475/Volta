@@ -23,10 +23,10 @@ export async function getCollection(db: Executor, id: string) {
 
 async function syncProducts(tx: Executor, collectionId: string, productIds: string[]) {
   await tx.delete(collectionProducts).where(eq(collectionProducts.collectionId, collectionId))
-  if (productIds.length) {
-    await tx.insert(collectionProducts).values(
-      productIds.map((productId, i) => ({ collectionId, productId, sortOrder: i })),
-    )
+  // The same product twice would break the primary key, and a collection can hold thousands: insert in batches.
+  const unique = [...new Set(productIds)]
+  for (let from = 0; from < unique.length; from += 100) {
+    await tx.insert(collectionProducts).values(unique.slice(from, from + 100).map((productId, i) => ({ collectionId, productId, sortOrder: from + i })))
   }
 }
 

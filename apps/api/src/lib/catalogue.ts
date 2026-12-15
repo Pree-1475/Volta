@@ -1,5 +1,5 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
-import { toRupees, type CollectionRule } from '@volta/shared'
+import { and, asc, count, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 'drizzle-orm'
+import { toPaise, toRupees, type CollectionRule } from '@volta/shared'
 import type { Executor } from '../db/client'
 import {
   categories,
@@ -10,6 +10,7 @@ import {
   products,
   reviews,
 } from '../db/schema'
+import { likePattern } from './sql'
 import type { Storage } from './storage'
 import { loadMedia, toResolvedImage } from '../modules/media/service'
 
@@ -101,53 +102,76 @@ export async function buildProductSummaries(db: Executor, storage: Storage, rows
   })
 }
 
-export async function getActiveProductsForCollection(
-  db: Executor,
-  col: typeof collections.$inferSelect,
-): Promise<ProductRow[]> {
-  if (col.type === 'manual') {
-    const links = await db
-      .select()
-      .from(collectionProducts)
-      .where(eq(collectionProducts.collectionId, col.id))
-      .orderBy(asc(collectionProducts.sortOrder))
-    if (!links.length) return []
-    const rows = await db
-      .select()
-      .from(products)
-      .where(and(inArray(products.id, links.map((l) => l.productId)), eq(products.status, 'active')))
-    const byId = new Map(rows.map((r) => [r.id, r]))
-    return links.map((l) => byId.get(l.productId)).filter((r): r is ProductRow => !!r)
+export type ProductSort = 'featured' | 'price-asc' | 'price-desc' | 'newest'
+
+export interface ProductQuery {
+  /** Category slugs; a product matches if it is in any of them. */
+  categories?: string[]
+  /** Collection slugs; a product matches if it is in any of them (hand-picked or by rule). */
+  collections?: string[]
+  /** Attribute filters (e.g. colour); different keys must all match, values within a key are alternatives. */
+  attributes?: Record<string, string[]>
+  q?: string
+  featured?: boolean
+  sort?: ProductSort
+  limit: number
+  offset: number
+}
+
+/** The lowest variant price in paise, as an SQL expression, so price filters and sorting happen in the database. */
+const cheapest = sql<number>`coalesce((select min(${productVariants.pricePaise}) from ${productVariants} where ${productVariants.productId} = ${products.id}), 0)`
+
+const anyOf = (values: string[]) => sql`array[${sql.join(values.map((v) => sql`${v}`), sql`, `)}]::text[]`
+const hasAttribute = (key: string, values: string[]) => sql`jsonb_exists_any(${products.attributes} -> ${key}::text, ${anyOf(values)})`
+
+function inCategories(db: Executor, slugs: string[]) {
+  return inArray(products.categoryId, db.select({ id: categories.id }).from(categories).where(and(inArray(categories.slug, slugs), eq(categories.status, 'active'))))
+}
+
+/** A smart collection's rule as an SQL condition. An empty rule matches every product. */
+function ruleCondition(db: Executor, rule: CollectionRule): SQL {
+  const parts: SQL[] = []
+  if (rule.categorySlugs?.length) parts.push(inCategories(db, rule.categorySlugs))
+  if (rule.badge) parts.push(eq(products.badge, rule.badge))
+  for (const [key, values] of Object.entries(rule.attributes ?? {})) if (values?.length) parts.push(hasAttribute(key, values))
+  if (rule.minPrice != null) parts.push(gte(cheapest, toPaise(rule.minPrice)))
+  if (rule.maxPrice != null) parts.push(lte(cheapest, toPaise(rule.maxPrice)))
+  return parts.length ? and(...parts)! : sql`true`
+}
+
+/** Active products that match the query, one page of them, and the total number of matches. */
+export async function queryProducts(db: Executor, query: ProductQuery): Promise<{ rows: ProductRow[]; total: number }> {
+  const where: SQL[] = [eq(products.status, 'active')]
+  let curated: SQL | null = null // order set by the owner inside a single hand-picked collection
+
+  if (query.featured !== undefined) where.push(eq(products.featured, query.featured))
+  if (query.categories?.length) where.push(inCategories(db, query.categories))
+  if (query.q) {
+    const pattern = likePattern(query.q)
+    where.push(or(ilike(products.name, pattern), ilike(products.description, pattern), ilike(products.material, pattern))!)
+  }
+  for (const [key, values] of Object.entries(query.attributes ?? {})) if (values.length) where.push(hasAttribute(key, values))
+
+  if (query.collections?.length) {
+    const cols = await db.select().from(collections).where(and(inArray(collections.slug, query.collections), eq(collections.status, 'active')))
+    if (!cols.length) return { rows: [], total: 0 }
+    where.push(or(...cols.map((c) => (c.type === 'manual'
+      ? inArray(products.id, db.select({ id: collectionProducts.productId }).from(collectionProducts).where(eq(collectionProducts.collectionId, c.id)))
+      : ruleCondition(db, c.rule))))!)
+    const only = cols.length === 1 ? cols[0]! : null
+    if (only?.type === 'manual') curated = sql`coalesce((select ${collectionProducts.sortOrder} from ${collectionProducts} where ${collectionProducts.collectionId} = ${only.id} and ${collectionProducts.productId} = ${products.id}), 0)`
   }
 
-  // Smart collection
-  const rule = col.rule as CollectionRule
-  const allActive = await db.select().from(products).where(eq(products.status, 'active')).orderBy(asc(products.sortOrder))
-  const cats = await db.select().from(categories)
-  const catSlugById = new Map(cats.map((c) => [c.id, c.slug]))
-  const vars = allActive.length
-    ? await db.select().from(productVariants).where(inArray(productVariants.productId, allActive.map((p) => p.id)))
-    : []
+  const order: SQL[] =
+    query.sort === 'price-asc' ? [asc(cheapest), asc(products.id)]
+    : query.sort === 'price-desc' ? [desc(cheapest), asc(products.id)]
+    : query.sort === 'newest' ? [desc(products.createdAt), asc(products.id)]
+    : [...(curated ? [asc(curated)] : []), desc(products.featured), asc(products.sortOrder), asc(products.name), asc(products.id)] // id last keeps pages stable
 
-  return allActive.filter((p) => {
-    if (rule.categorySlugs?.length) {
-      const slug = catSlugById.get(p.categoryId) ?? ''
-      if (!rule.categorySlugs.includes(slug)) return false
-    }
-    if (rule.badge && p.badge !== rule.badge) return false
-    if (rule.attributes) {
-      for (const [k, vals] of Object.entries(rule.attributes)) {
-        if (!vals?.length) continue
-        const pVals = p.attributes[k] ?? []
-        if (!vals.some((v) => pVals.includes(v))) return false
-      }
-    }
-    if (rule.minPrice != null || rule.maxPrice != null) {
-      const pVars = vars.filter((v) => v.productId === p.id)
-      const minP = pVars.length ? toRupees(Math.min(...pVars.map((v) => v.pricePaise))) : 0
-      if (rule.minPrice != null && minP < rule.minPrice) return false
-      if (rule.maxPrice != null && minP > rule.maxPrice) return false
-    }
-    return true
-  })
+  const condition = and(...where)
+  const [rows, [{ n }]] = await Promise.all([
+    db.select().from(products).where(condition).orderBy(...order).limit(query.limit).offset(query.offset),
+    db.select({ n: count() }).from(products).where(condition),
+  ])
+  return { rows, total: Number(n) }
 }

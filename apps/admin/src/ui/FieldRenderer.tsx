@@ -3,6 +3,7 @@ import type { FieldSpec } from '@volta/shared'
 import { BoolField, NumberField, RichField, SelectField, TextareaField, TextField } from './fields/Basic'
 import { GroupField, ListField } from './fields/Nested'
 import { ImageField, ImageListField, MultiPickField } from './fields/Pickers'
+import { ProductListField, ProductRefField } from './fields/ProductPicker'
 import type { FieldContext, FieldProps, ImageRef } from './fields/types'
 import { MediaPickerModal } from './MediaPickerModal'
 
@@ -10,31 +11,29 @@ interface Props {
   fields: FieldSpec[]
   value: Record<string, unknown>
   onChange: (next: Record<string, unknown>) => void
-  products?: Array<{ id: string; name: string }>
   collections?: Array<{ slug: string; title: string }>
   categories?: Array<{ slug: string; name: string }>
 }
 
 const RENDERERS: Record<string, (p: FieldProps) => JSX.Element | null> = {
   text: TextField, link: TextField, number: NumberField, bool: BoolField, textarea: TextareaField, rich: RichField,
-  select: SelectField, productRef: SelectField, collectionRef: SelectField, categoryRef: SelectField,
-  productList: MultiPickField, categoryList: MultiPickField,
+  select: SelectField, productRef: ProductRefField, collectionRef: SelectField, categoryRef: SelectField,
+  productList: ProductListField, categoryList: MultiPickField,
   image: ImageField, imageList: ImageListField, group: GroupField, list: ListField,
 }
 
 /** Builds an editing form from a block's field list (see packages/shared/src/blocks/field-spec.ts). */
-export function FieldRenderer({ fields, value, onChange, products = [], collections = [], categories = [] }: Props) {
+export function FieldRenderer({ fields, value, onChange, collections = [], categories = [] }: Props) {
   const [picking, setPicking] = useState<{ key: string; multi: boolean } | null>(null)
   const set = (key: string, next: unknown) => onChange({ ...value, [key]: next })
 
   const ctx: FieldContext = useMemo(() => ({
     options: {
-      productRef: products.map((p) => ({ value: p.id, label: p.name })),
       collectionRef: collections.map((c) => ({ value: c.slug, label: c.title })),
       categoryRef: categories.map((c) => ({ value: c.slug, label: c.name })),
     },
     pickImage: (key, multi) => setPicking({ key, multi }),
-  }), [products, collections, categories])
+  }), [collections, categories])
 
   const pick = (item: { id: string; altDefault?: string | null }) => {
     if (!picking) return

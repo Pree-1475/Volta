@@ -58,6 +58,8 @@ export const productInput = z
     material: z.string().trim().max(160).default(''),
     purity: z.number().int().min(1).max(999).nullable().default(null),
     badge: z.enum(['new']).nullable().default(null),
+    /** Starred by the owner: listed first in the shop, and available to home-page "Featured products" sections. */
+    featured: z.boolean().default(false),
     status: status.default('draft'),
     sortOrder: z.number().int().default(0),
     attributes: z.record(z.array(z.string().trim().min(1).max(60)).max(12)).default({}),
@@ -95,7 +97,7 @@ export const collectionInput = z.object({
   filterable: z.boolean().default(false),
   status: status.default('active'),
   sortOrder: z.number().int().default(0),
-  productIds: z.array(z.string().uuid()).max(500).default([]),
+  productIds: z.array(z.string().uuid()).max(5000).default([]),
   seoTitle: z.string().trim().max(120).default(''),
   seoDescription: z.string().trim().max(300).default(''),
 })
