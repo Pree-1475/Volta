@@ -85,3 +85,15 @@ alternative is a Google load balancer in front of the service (about $18/month).
 - Publish the About and Contact pages when their text is ready (they are drafts).
 - The first visitor after a quiet spell waits a few seconds (the service and the free-tier database both sleep when idle).
   Set `MIN_INSTANCES=1` on `infra/release.sh` (about $7/month) to keep the service warm.
+
+## Replacing the supplier thumbnails with full-size photos (once)
+The Word document only had one 300px thumbnail per product. This reads the supplier's public listing and loads every photo.
+It needs your own gcloud login (it copies files to the bucket with `gcloud storage rsync`) and the database URL; nothing is stored in git.
+```bash
+cd apps/api
+export DATABASE_URL="$(gcloud secrets versions access latest --secret volta-db-direct-url --project volta-517412)"
+export STORAGE_DRIVER=local LOCAL_MEDIA_DIR=/tmp/volta-photos GCS_BUCKET=volta-517412-media GCP_PROJECT=volta-517412
+PHOTO_LIMIT=40 npm run db:sync-kushals-photos     # trial run on 40 products
+npm run db:sync-kushals-photos                    # everything (safe to stop and re-run; it skips finished products)
+npm run db:sync-kushals-photos -- cleanup         # afterwards: delete the replaced thumbnails nothing uses
+```

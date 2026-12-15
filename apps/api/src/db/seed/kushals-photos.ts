@@ -1,0 +1,165 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { and, asc, eq, inArray } from 'drizzle-orm'
+import type { Executor } from '../client'
+import { media, productMedia, products } from '../schema'
+import type { Storage } from '../../lib/storage'
+import { uploadImage } from '../../modules/media/service'
+
+const SOURCE = 'https://www.kushals.com/products.json'
+const UA = 'Mozilla/5.0 (compatible; VoltaCatalogueSync/1.0)'
+const MAX_PHOTOS = 12 // the product model holds at most 12
+const NEW_PHOTO_MIN_WIDTH = 1000 // anything this wide came from this sync; the document's thumbnails are 300px
+const PRODUCTS_AT_ONCE = 6
+const DOWNLOADS_AT_ONCE = 6
+const CHUNK = 60
+
+interface SourceProduct { title: string; handle: string; body_html: string; images: Array<{ src: string; position: number }> }
+export interface PhotoSyncOptions {
+  /** Cache of the source listing, so a re-run does not fetch it again. */
+  cacheFile: string
+  /** Where replaced media ids are recorded, one per line, for the later clean-up. */
+  replacedFile: string
+  /** Called after each chunk's files are written locally and before the product rows point at them (copy them to the bucket here). */
+  flush: () => Promise<void>
+  limit?: number
+  log?: (line: string) => void
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+async function get(url: string, tries = 5): Promise<Response> {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': UA } })
+      if (res.ok) return res
+      if (i >= tries || (res.status < 500 && res.status !== 429)) throw new Error(`${res.status} ${url}`)
+    } catch (e) {
+      if (i >= tries) throw e
+    }
+    await sleep(1500 * i)
+  }
+}
+
+async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>) {
+  let next = 0
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => { while (next < items.length) await work(items[next++]!) }))
+}
+
+async function loadSource(cacheFile: string, log: (l: string) => void): Promise<SourceProduct[]> {
+  try {
+    return JSON.parse(await fs.readFile(cacheFile, 'utf8')) as SourceProduct[]
+  } catch { /* not cached yet */ }
+  const all: SourceProduct[] = []
+  for (let page = 1; ; page++) {
+    const { products: batch } = (await (await get(`${SOURCE}?limit=250&page=${page}`)).json()) as { products: Array<SourceProduct & Record<string, unknown>> }
+    if (!batch.length) break
+    for (const p of batch) all.push({ title: p.title, handle: p.handle, body_html: p.body_html ?? '', images: [...p.images].sort((a, b) => a.position - b.position).map((i) => ({ src: i.src, position: i.position })) })
+    log(`listing page ${page}: ${all.length} products`)
+    await sleep(1200) // one request every ~1.2 s is plenty for ~50 pages
+  }
+  await fs.mkdir(path.dirname(cacheFile), { recursive: true })
+  await fs.writeFile(cacheFile, JSON.stringify(all))
+  return all
+}
+
+const text = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ').replace(/&#39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim()
+
+/** The "Design No / Base Metal / Stone / Weight …" table on the source page. */
+export function parseSpecs(html: string): Array<[string, string]> {
+  const rows = [...html.matchAll(/<th[^>]*>([\s\S]*?)<\/th>\s*<td[^>]*>([\s\S]*?)<\/td>/gi)]
+  return rows.map(([, k, v]) => [text(k!).replace(/:$/, ''), text(v!)] as [string, string]).filter(([k, v]) => k && v)
+}
+
+const WHOLE_MATERIALS = ['Copper Alloy', '92.5 Silver']
+const isSpecText = (s: string) => s === '' || /^[A-Za-z ]+: .+/.test(s) // written by the import, not by a person
+
+export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: PhotoSyncOptions) {
+  const log = opts.log ?? console.log
+  const source = await loadSource(opts.cacheFile, log)
+  const byTitle = new Map<string, SourceProduct | null>()
+  for (const s of source) byTitle.set(s.title, byTitle.has(s.title) ? null : s) // a title used twice is ambiguous: skip it
+
+  const rows = await db.select().from(products)
+  const firstPhoto = new Map(
+    (await db.select({ productId: productMedia.productId, mediaId: productMedia.mediaId, width: media.width }).from(productMedia).innerJoin(media, eq(media.id, productMedia.mediaId)).where(eq(productMedia.sortOrder, 0))).map((r) => [r.productId, r]),
+  )
+  const todo = rows
+    .map((p) => ({ p, s: byTitle.get(p.name) }))
+    .filter((x): x is { p: typeof rows[number]; s: SourceProduct } => !!x.s && x.s.images.length > 0 && (firstPhoto.get(x.p.id)?.width ?? 0) < NEW_PHOTO_MIN_WIDTH)
+  const unmatched = rows.length - rows.filter((p) => byTitle.get(p.name)).length
+  log(`${rows.length} products; ${todo.length} to refresh; ${unmatched} have no match on the source site`)
+
+  const chosen = opts.limit ? todo.slice(0, opts.limit) : todo
+  let done = 0
+  let photos = 0
+  for (let i = 0; i < chosen.length; i += CHUNK) {
+    const chunk = chosen.slice(i, i + CHUNK)
+    const uploaded = new Map<string, string[]>()
+
+    await pool(chunk, PRODUCTS_AT_ONCE, async ({ p, s }) => {
+      const ids: string[] = []
+      const urls = s.images.slice(0, MAX_PHOTOS)
+      const buffers: Array<Buffer | null> = new Array(urls.length).fill(null)
+      await pool(urls.map((u, n) => ({ u, n })), DOWNLOADS_AT_ONCE, async ({ u, n }) => {
+        try { buffers[n] = Buffer.from(await (await get(u.src)).arrayBuffer()) } catch (e) { log(`  skipped a photo of ${p.name}: ${(e as Error).message}`) }
+      })
+      for (const [n, body] of buffers.entries()) {
+        if (!body) continue
+        try {
+          ids.push((await uploadImage(db, storage, { buffer: body, filename: `${s.handle}-${n + 1}.jpg` }, null)).id)
+        } catch (e) { log(`  could not read photo ${n + 1} of ${p.name}: ${(e as Error).message}`) }
+      }
+      if (ids.length) uploaded.set(p.id, ids)
+    })
+
+    await opts.flush() // the files must be in the bucket before any product points at them
+
+    for (const { p, s } of chunk) {
+      const ids = uploaded.get(p.id)
+      if (!ids) continue
+      const specs = parseSpecs(s.body_html)
+      const baseMetal = specs.find(([k]) => k === 'Base Metal')?.[1] ?? ''
+      const description = specs.filter(([k]) => k !== 'Design No' && k !== 'Base Metal').map(([k, v]) => `${k}: ${v}`).join(' · ')
+      const set: Partial<typeof products.$inferInsert> = {}
+      if (description && isSpecText(p.description)) set.description = description
+      if (WHOLE_MATERIALS.includes(baseMetal) && (p.material === '' || baseMetal.startsWith(p.material))) {
+        set.material = baseMetal
+        set.attributes = { ...p.attributes, material: [baseMetal] }
+      }
+      const old = await db.select({ mediaId: productMedia.mediaId }).from(productMedia).where(eq(productMedia.productId, p.id)).orderBy(asc(productMedia.sortOrder))
+      await db.transaction(async (tx) => {
+        await tx.delete(productMedia).where(eq(productMedia.productId, p.id))
+        await tx.insert(productMedia).values(ids.map((mediaId, n) => ({ productId: p.id, mediaId, alt: n === 0 ? p.name : `${p.name}, photo ${n + 1}`, role: 'studio' as const, sortOrder: n })))
+        if (Object.keys(set).length) await tx.update(products).set({ ...set, updatedAt: new Date() }).where(eq(products.id, p.id))
+      })
+      if (old.length) await fs.appendFile(opts.replacedFile, old.map((o) => o.mediaId).join('\n') + '\n')
+      photos += ids.length
+      done++
+    }
+    log(`${done}/${chosen.length} products, ${photos} photos`)
+  }
+  return { done, photos }
+}
+
+/**
+ * Removes the photos the sync replaced, but only those nothing else still uses (a product, a category, a collection,
+ * or a page / global that points at them). Returns the storage folders to delete.
+ */
+export async function removeReplacedPhotos(db: Executor, replacedFile: string, usedElsewhere: (ids: string[]) => Promise<Set<string>>) {
+  const ids = [...new Set((await fs.readFile(replacedFile, 'utf8').catch(() => '')).split('\n').filter(Boolean))]
+  const stillUsed = new Set<string>()
+  for (let i = 0; i < ids.length; i += 500) {
+    const part = ids.slice(i, i + 500)
+    for (const r of await db.select({ id: productMedia.mediaId }).from(productMedia).where(inArray(productMedia.mediaId, part))) stillUsed.add(r.id)
+    for (const id of await usedElsewhere(part)) stillUsed.add(id)
+  }
+  const doomed = ids.filter((id) => !stillUsed.has(id))
+  const folders: string[] = []
+  for (let i = 0; i < doomed.length; i += 500) {
+    const part = doomed.slice(i, i + 500)
+    for (const r of await db.select({ key: media.storageKey }).from(media).where(and(inArray(media.id, part)))) folders.push(r.key)
+    await db.delete(media).where(inArray(media.id, part))
+  }
+  return { removed: doomed.length, kept: ids.length - doomed.length, folders }
+}

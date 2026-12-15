@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "db:seed": "tsx --env-file-if-exists=.env src/db/seed/cli.ts",
-    "db:import-kushals": "tsx --env-file-if-exists=.env src/db/seed/kushals-cli.ts"
+    "db:import-kushals": "tsx --env-file-if-exists=.env src/db/seed/kushals-cli.ts",
+    "db:sync-kushals-photos": "tsx --env-file-if-exists=.env src/db/seed/kushals-photos-cli.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.0.0",
