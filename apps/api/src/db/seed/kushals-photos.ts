@@ -81,7 +81,8 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
   const byTitle = new Map<string, SourceProduct | null>()
   for (const s of source) byTitle.set(s.title, byTitle.has(s.title) ? null : s) // a title used twice is ambiguous: skip it
 
-  const rows = await db.select().from(products)
+  // Only products the shop shows: hidden ones are not worth the storage, and get their photos if they are shown later.
+  const rows = await db.select().from(products).where(eq(products.status, 'active'))
   const have = new Map<string, { count: number; firstWidth: number }>()
   for (const r of await db.select({ productId: productMedia.productId, sortOrder: productMedia.sortOrder, width: media.width }).from(productMedia).innerJoin(media, eq(media.id, productMedia.mediaId))) {
     const h = have.get(r.productId) ?? { count: 0, firstWidth: 0 }
