@@ -3,10 +3,10 @@ import { useListing } from './ListingProvider.jsx'
 /** Banner image with the page title and quick links that pick a category. */
 export default function ListingHero({ props }) {
   const { activeCategory, setActiveCategory } = useListing()
-  const { image, title, quickLinks = [] } = props
+  const { image, title, quickLinks = [], imagePosition } = props
   return (
     <section className="col-hero" aria-label="Collections">
-      {image && <img src={image.src} srcSet={image.srcSet} sizes="100vw" alt={image.alt} className="col-hero__img" decoding="async" />}
+      {image && <img src={image.src} srcSet={image.srcSet} sizes="100vw" alt={image.alt} className="col-hero__img" style={imagePosition ? { objectPosition: imagePosition } : undefined} decoding="async" />}
       <div className="col-hero__scrim" aria-hidden="true" />
       <div className="col-hero__inner">
         <h1 className="col-hero__title">{title}</h1>

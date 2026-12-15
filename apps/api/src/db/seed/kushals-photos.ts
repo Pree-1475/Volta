@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, exists, inArray, lt, notExists, sql } from 'drizzle-orm'
 import type { Executor } from '../client'
 import { media, productMedia, products } from '../schema'
 import type { Storage } from '../../lib/storage'
@@ -150,6 +150,23 @@ export async function syncKushalsPhotos(db: Executor, storage: Storage, opts: Ph
     log(`${done}/${chosen.length} products, ${photos} photos`)
   }
   return { done, photos }
+}
+
+/**
+ * Detaches the document's low-resolution thumbnails from every product, so none is left to show blurred.
+ * A visible product whose only photos were thumbnails is hidden first (a live product with no photo looks broken);
+ * showing it again and re-running the sync gives it its full-size photos. Returns the photo ids to delete.
+ */
+export async function detachThumbnails(db: Executor) {
+  const thumb = (alias: typeof productMedia) => db.select({ one: sql`1` }).from(media).where(and(eq(media.id, alias.mediaId), lt(media.width, NEW_PHOTO_MIN_WIDTH)))
+  const wide = db.select({ one: sql`1` }).from(productMedia).innerJoin(media, eq(media.id, productMedia.mediaId)).where(and(eq(productMedia.productId, products.id), sql`${media.width} >= ${NEW_PHOTO_MIN_WIDTH}`))
+  const onlyThumbs = await db
+    .update(products)
+    .set({ status: 'archived', updatedAt: new Date() })
+    .where(and(eq(products.status, 'active'), exists(db.select({ one: sql`1` }).from(productMedia).where(and(eq(productMedia.productId, products.id), exists(thumb(productMedia))))), notExists(wide)))
+    .returning({ id: products.id })
+  const gone = await db.delete(productMedia).where(exists(db.select({ one: sql`1` }).from(media).where(and(eq(media.id, productMedia.mediaId), lt(media.width, NEW_PHOTO_MIN_WIDTH))))).returning({ mediaId: productMedia.mediaId })
+  return { hidden: onlyThumbs.length, ids: [...new Set(gone.map((g) => g.mediaId))] }
 }
 
 /**

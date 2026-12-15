@@ -118,11 +118,14 @@ export const listingHero = defineBlock({
   templates: ['collection'],
   schema: z.object({
     image: requiredImage,
+    /** Which part of the picture stays in view (x% y%). The banner is a wide strip, so a tall photo is cropped. */
+    imagePosition: z.string().trim().regex(/^\d{1,3}% \d{1,3}%$/, 'Use two percentages, like 50% 60%').default('75% 22%'),
     title: z.string().trim().max(60).default('volta'),
     quickLinks: z.array(z.object({ label: z.string().trim().min(1).max(40), description: z.string().trim().max(100).default(''), categorySlug: z.string().trim().max(120) })).max(8),
   }),
   fields: [
-    { key: 'image', label: 'Banner image', type: 'image' },
+    { key: 'image', label: 'Banner image', type: 'image', hint: 'A wide photo, at least 1,600 px across, looks sharpest.' },
+    { key: 'imagePosition', label: 'Which part of the picture to show', type: 'text', hint: 'Two percentages, across then down: 50% 0% shows the top, 50% 100% the bottom. Try 50% 60% for a face and a necklace.' },
     { key: 'title', label: 'Title', type: 'text' },
     {
       key: 'quickLinks', label: 'Quick links', type: 'list', itemLabel: 'Link', max: 8, itemTitleKey: 'label',
@@ -134,7 +137,7 @@ export const listingHero = defineBlock({
       ],
     },
   ],
-  defaults: { image: emptyImage(), title: 'volta', quickLinks: [] },
+  defaults: { image: emptyImage(), imagePosition: '75% 22%', title: 'volta', quickLinks: [] },
 })
 
 export const productListing = defineBlock({

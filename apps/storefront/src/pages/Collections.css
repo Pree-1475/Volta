@@ -12,7 +12,8 @@
   overflow: hidden;
   background: #bfb8ae;
   color: var(--color-on-media);
-  min-height: clamp(360px, 46vw, 520px);
+  /* A shorter strip on wide screens, so the first products are not pushed below the fold. */
+  min-height: clamp(360px, 32vw, 420px);
   display: flex;
   flex-direction: column;
   justify-content: space-between;

@@ -6,11 +6,12 @@ import { loadConfig } from '../../config'
 import { createStorage } from '../../lib/storage'
 import { createDb } from '../client'
 import { categories, collections, globals, media, pageVersions, pages, productMedia } from '../schema'
-import { removeReplacedPhotos, syncKushalsPhotos } from './kushals-photos'
+import { detachThumbnails, removeReplacedPhotos, syncKushalsPhotos } from './kushals-photos'
 
 /**
  * `npm run db:sync-kushals-photos`            replace each imported product's single thumbnail with all of its full-size photos
  * `npm run db:sync-kushals-photos -- cleanup` delete the replaced thumbnails nothing uses any more
+ * `npm run db:sync-kushals-photos -- cleanup thumbnails` also detach and delete every remaining low-resolution thumbnail
  *
  * Files are written to a local folder (LOCAL_MEDIA_DIR, with STORAGE_DRIVER=local) and copied to the bucket with
  * `gcloud storage cp` in batches, because a laptop has no service-account credentials. PHOTO_LIMIT limits a trial run.
@@ -28,6 +29,11 @@ async function main() {
   try {
     const replacedFile = path.join(WORK, 'replaced-media.txt')
     if (process.argv[2] === 'cleanup') {
+      if (process.argv[3] === 'thumbnails') {
+        const { hidden, ids } = await detachThumbnails(db)
+        await fs.appendFile(replacedFile, ids.join('\n') + '\n')
+        console.log(`Hid ${hidden} visible products that had only a thumbnail; detached ${ids.length} thumbnails.`)
+      }
       // Photos a stopped run uploaded but never attached to a product: no uploader, new, and used by no product.
       if (process.env.ORPHANS_SINCE) {
         const orphans = await db.select({ id: media.id }).from(media).where(and(isNull(media.uploadedBy), gte(media.createdAt, new Date(process.env.ORPHANS_SINCE)), notExists(db.select({ one: sql`1` }).from(productMedia).where(eq(productMedia.mediaId, media.id)))))
