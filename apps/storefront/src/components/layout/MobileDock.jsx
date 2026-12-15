@@ -11,7 +11,7 @@ const Svg = ({ children }) => (
 const HomeIcon = () => <Svg><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z" /></Svg>
 const ShopIcon = () => <Svg><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></Svg>
 
-/** Mobile-only floating bottom bar (below 900px). Counts show a dot only when real counts are passed in. */
+/** Mobile-only floating bottom bar (below 900px): Home, Search in the middle, Shop. */
 export default function MobileDock() {
   const allCollections = useLabel('viewAllCollections')
   const { site } = useSite()
@@ -41,8 +41,8 @@ export default function MobileDock() {
     <>
       <nav className={`dock${shown ? '' : ' is-hidden'}`} aria-label="Quick navigation">
         <NavLink to="/" end className={cls}><HomeIcon /><span>Home</span></NavLink>
-        <button type="button" className={`dock__item${sheet === 'shop' ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={sheet === 'shop'} onClick={() => setSheet('shop')}><ShopIcon /><span>Shop</span></button>
         <button type="button" className="dock__search" aria-label="Search" aria-haspopup="dialog" aria-expanded={sheet === 'search'} onClick={() => setSheet('search')}><SearchIcon size={22} /></button>
+        <button type="button" className={`dock__item${sheet === 'shop' ? ' is-active' : ''}`} aria-haspopup="dialog" aria-expanded={sheet === 'shop'} onClick={() => setSheet('shop')}><ShopIcon /><span>Shop</span></button>
       </nav>
 
       <DockSheet open={sheet === 'shop'} title="Shop" onClose={close}>

@@ -1,13 +1,11 @@
-/* Mobile bottom bar + sheets (below 900px only). The bar slides in on the first scroll and then stays. */
+/* Mobile bottom bar + sheets (below 900px only). The bar slides in on the first scroll and then stays. Home, Search (raised, centre) and Shop sit in three equal columns. */
 .dock, .dock-sheet { display: none; }
 @media (max-width: 899px) {
-  .dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; max-width: 420px; height: 62px; margin-inline: auto; padding-inline: 6px; background: var(--header-control-surface); border: 1px solid var(--header-line); border-radius: 999px; box-shadow: var(--dock-shadow); font-family: var(--font-sans); transition: transform 350ms var(--ease-out), opacity 250ms var(--ease-out); }
+  .dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 60; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; max-width: 300px; height: 62px; margin-inline: auto; padding-inline: 6px; background: var(--header-control-surface); border: 1px solid var(--header-line); border-radius: 999px; box-shadow: var(--dock-shadow); font-family: var(--font-sans); transition: transform 350ms var(--ease-out), opacity 250ms var(--ease-out); }
   .dock.is-hidden { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; }
   .dock__item { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 0; border: 0; background: none; color: var(--color-ink); font: 500 0.625rem / 1 var(--font-sans); letter-spacing: 0.04em; text-decoration: none; cursor: pointer; }
   .dock__item.is-active { color: var(--color-accent); }
   .dock__item.is-active::after { content: ''; position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent); }
-  .dock__icon { position: relative; display: grid; place-items: center; }
-  .dock__dot { position: absolute; top: -1px; right: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--header-badge); }
   .dock__search { justify-self: center; display: grid; place-items: center; width: 50px; height: 50px; margin-top: -16px; padding: 0; border: 3px solid var(--color-surface-page); border-radius: 50%; background: var(--color-accent); color: var(--color-on-media); cursor: pointer; }
   .dock a:focus-visible, .dock button:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 12px; }
 
@@ -33,8 +31,5 @@
   .dock-search button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-on-media); cursor: pointer; }
   .dock-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; list-style: none; }
   .dock-chips a { display: block; padding: 9px 16px; border: 1px solid var(--header-line); border-radius: 999px; color: inherit; text-decoration: none; font-size: 0.875rem; }
-
-  /* the header's wishlist and bag icons now live in the dock */
-  .site-header__right .sh-round[aria-label^='Wishlist'], .site-header__right .sh-round[aria-label^='Bag'] { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dock, .dock-sheet__panel, .dock-sheet__backdrop { transition: none; } }
