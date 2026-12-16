@@ -11,7 +11,7 @@ import { seedSite } from './site'
 export async function seedAll(db: Db, storage: Storage, owner: { username: string; password: string }) {
   let [row] = await db.select({ id: users.id }).from(users).where(eq(users.username, owner.username)).limit(1)
   if (!row) {
-    ;[row] = await db.insert(users).values({ username: owner.username, name: 'Volta Owner', role: 'owner', passwordHash: await hashPassword(owner.password) }).returning({ id: users.id })
+    ;[row] = await db.insert(users).values({ username: owner.username, name: 'Vesenti Owner', role: 'owner', passwordHash: await hashPassword(owner.password) }).returning({ id: users.id })
   }
   const { prodIds } = await seedCatalogue(db, storage)
   await seedSite(db)

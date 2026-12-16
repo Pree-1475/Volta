@@ -154,7 +154,7 @@ export function Pages() {
     const previewTimer = setTimeout(async () => {
       try {
         const res = await api<{ blocks: unknown[] }>(`/pages/${editingId}/preview`, { method: 'POST', body: JSON.stringify({ blocks }) })
-        iframeRef.current?.contentWindow?.postMessage({ type: 'volta-preview', blocks: res.blocks }, '*')
+        iframeRef.current?.contentWindow?.postMessage({ type: 'vesenti-preview', blocks: res.blocks }, '*')
       } catch {
         // ignore preview errors
       }

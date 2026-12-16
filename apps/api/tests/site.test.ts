@@ -9,12 +9,12 @@ const page = (url: string, headers = {}) => t.app.inject({ method: 'GET', url, h
 
 describe('storefront HTML', () => {
   it('puts product details, JSON-LD and a canonical URL into the page head', async () => {
-    const res = await page('/product/volta-twist-ring')
+    const res = await page('/product/vesenti-twist-ring')
     expect(res.statusCode).toBe(200)
-    expect(res.body).toContain('<title>Volta Twist Ring — Volta</title>')
-    expect(res.body).toContain('<link rel="canonical" href="https://shop.test/product/volta-twist-ring" />')
+    expect(res.body).toContain('<title>Vesenti Twist Ring — Vesenti</title>')
+    expect(res.body).toContain('<link rel="canonical" href="https://shop.test/product/vesenti-twist-ring" />')
     const ld = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/s.exec(res.body)![1]!)
-    expect(ld).toMatchObject({ '@type': 'Product', name: 'Volta Twist Ring', offers: { price: 799, priceCurrency: 'INR' } })
+    expect(ld).toMatchObject({ '@type': 'Product', name: 'Vesenti Twist Ring', offers: { price: 799, priceCurrency: 'INR' } })
   })
 
   it('tells the storefront the brand name set in the admin', async () => {
@@ -23,7 +23,7 @@ describe('storefront HTML', () => {
   })
 
   it('uses the CMS title for categories and the brand for home', async () => {
-    expect((await page('/collections/rings')).body).toContain('<title>Rings — Volta</title>')
+    expect((await page('/collections/rings')).body).toContain('<title>Rings — Vesenti</title>')
     expect((await page('/')).statusCode).toBe(200)
   })
 
@@ -35,14 +35,14 @@ describe('storefront HTML', () => {
   })
 
   it('follows redirects set in the admin', async () => {
-    await t.admin('POST', '/redirects', { fromPath: '/old-ring', toPath: '/product/volta-twist-ring', statusCode: 301 })
+    await t.admin('POST', '/redirects', { fromPath: '/old-ring', toPath: '/product/vesenti-twist-ring', statusCode: 301 })
     const res = await page('/old-ring')
     expect(res.statusCode).toBe(301)
-    expect(res.headers.location).toBe('/product/volta-twist-ring')
+    expect(res.headers.location).toBe('/product/vesenti-twist-ring')
   })
 
   it('serves uploaded media', async () => {
-    const { src } = (await t.app.inject({ method: 'GET', url: '/api/public/products/volta-twist-ring' })).json().image
+    const { src } = (await t.app.inject({ method: 'GET', url: '/api/public/products/vesenti-twist-ring' })).json().image
     const res = await page(src)
     expect(res.statusCode).toBe(200)
     expect(res.headers['content-type']).toBe('image/webp')
@@ -65,7 +65,7 @@ describe('storefront files', () => {
 describe('SEO files', () => {
   it('builds sitemap and robots from SITE_URL, never from the Host header', async () => {
     const sitemap = await page('/sitemap.xml', { host: 'evil.example' })
-    expect(sitemap.body).toContain('<loc>https://shop.test/product/volta-twist-ring</loc>')
+    expect(sitemap.body).toContain('<loc>https://shop.test/product/vesenti-twist-ring</loc>')
     expect(sitemap.body).not.toContain('evil.example')
     expect(sitemap.body).not.toContain('/about') // unpublished
     expect((await page('/robots.txt', { host: 'evil.example' })).body).toContain('Sitemap: https://shop.test/sitemap.xml')

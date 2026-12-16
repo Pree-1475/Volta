@@ -22,13 +22,13 @@ export async function startTestApp(opts: { port: number; withStorefront?: boolea
   await server.start()
   const url = `postgres://postgres:postgres@127.0.0.1:${opts.port}/postgres`
 
-  const mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'volta-media-'))
-  const storefrontDir = fs.mkdtempSync(path.join(os.tmpdir(), 'volta-storefront-'))
+  const mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vesenti-media-'))
+  const storefrontDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vesenti-storefront-'))
   if (opts.withStorefront) {
     fs.mkdirSync(path.join(storefrontDir, 'assets'))
     fs.writeFileSync(path.join(storefrontDir, 'assets', 'app-abc123.js'), 'console.log(1)')
     fs.writeFileSync(path.join(storefrontDir, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>')
-    fs.writeFileSync(path.join(storefrontDir, 'index.html'), '<!doctype html><html><head><title>Volta</title><meta name="description" content=""></head><body><div id="root"></div></body></html>')
+    fs.writeFileSync(path.join(storefrontDir, 'index.html'), '<!doctype html><html><head><title>Vesenti</title><meta name="description" content=""></head><body><div id="root"></div></body></html>')
   }
   Object.assign(process.env, {
     DATABASE_URL: url, DB_POOL_MAX: '1', NODE_ENV: 'test', SESSION_SECRET: 'test-secret-at-least-32-characters-long',

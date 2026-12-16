@@ -83,7 +83,7 @@ export function App() {
       <BrowserRouter basename="/admin">
         <div className="adm-shell">
           <nav className="adm-nav" aria-label="Admin navigation">
-            <div className="adm-brand">VOLTA</div>
+            <div className="adm-brand">VESENTI</div>
             {NAV.map((entry) =>
               'group' in entry ? (
                 <Fragment key={entry.group}>

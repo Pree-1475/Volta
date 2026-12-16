@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import { eq, inArray, sql } from 'drizzle-orm'
-import { globals, products } from '../src/db/schema'
+import { collections, globals, pages, products } from '../src/db/schema'
 import { resolveBlocks } from '../src/lib/resolve-blocks'
 import { startTestApp, type TestApp } from './helpers'
 
@@ -52,9 +52,9 @@ describe('public product listing (the server filters, sorts and pages)', () => {
   })
 
   it('filters by attribute values, and rejects malformed filters', async () => {
-    await t.db.update(products).set({ attributes: { testkey: ['Alpha'] } }).where(eq(products.slug, 'volta-twist-ring'))
+    await t.db.update(products).set({ attributes: { testkey: ['Alpha'] } }).where(eq(products.slug, 'vesenti-twist-ring'))
     const filter = (f: object) => list(`?filters=${encodeURIComponent(JSON.stringify(f))}`)
-    expect(slugs((await filter({ testkey: ['Alpha', 'Beta'] })).body.items)).toEqual(['volta-twist-ring'])
+    expect(slugs((await filter({ testkey: ['Alpha', 'Beta'] })).body.items)).toEqual(['vesenti-twist-ring'])
     expect((await filter({ testkey: ['Beta'] })).body.total).toBe(0)
     expect((await filter({ testkey: ['Alpha'], colour: ['No such colour'] })).body.total).toBe(0) // different keys must all match
     expect((await list('?filters=not-json')).status).toBe(400)
@@ -62,7 +62,7 @@ describe('public product listing (the server filters, sorts and pages)', () => {
   })
 
   it('searches literally: % and _ are not wildcards', async () => {
-    expect((await list('?q=twist')).body.items.map((i) => i.slug)).toContain('volta-twist-ring')
+    expect((await list('?q=twist')).body.items.map((i) => i.slug)).toContain('vesenti-twist-ring')
     expect((await list(`?q=${encodeURIComponent('%')}`)).body.total).toBe(0)
     expect((await list(`?q=${encodeURIComponent('_____')}`)).body.total).toBe(0)
   })
@@ -137,7 +137,7 @@ describe('data migration 0003', () => {
       { icon: 'hallmark', title: 'BIS Hallmarked Silver', text: 'y' },
     ] }
     await t.db.update(globals).set({ published: old, draft: old }).where(eq(globals.key, 'trust'))
-    await t.db.update(products).set({ featured: true }).where(eq(products.slug, 'volta-twist-ring'))
+    await t.db.update(products).set({ featured: true }).where(eq(products.slug, 'vesenti-twist-ring'))
     await t.db.execute(sql.raw(fs.readFileSync(new URL('../drizzle/0003_honest_storefront_defaults.sql', import.meta.url), 'utf8').replaceAll('--> statement-breakpoint', '')))
     for (const column of ['published', 'draft'] as const) {
       const [row] = await t.db.select().from(globals).where(eq(globals.key, 'trust'))
@@ -221,5 +221,20 @@ describe('featured picks', () => {
     expect(validateBlocks(featuredRows as never, 'collection')).toEqual([])
     const empty = [{ id: 'a', type: 'category_grid', visible: true, props: { source: 'manual', items: [] } }]
     expect(validateBlocks(empty as never, 'home').length).toBeGreaterThan(0)
+  })
+})
+
+describe('data migration 0007', () => {
+  it('rebrands stored Volta copy, collections and slugs to Vesenti', async () => {
+    await t.db.update(globals).set({ published: { wordmark: 'VOLTA', links: [] } }).where(eq(globals.key, 'header'))
+    await t.db.update(pages).set({ title: 'About Volta' }).where(eq(pages.slug, 'about'))
+    await t.db.insert(collections).values({ slug: 'volta-s-collection', title: "Volta's Collection", description: "Volta's Collection — handcrafted.", type: 'manual', status: 'active' })
+    await t.db.execute(sql.raw(fs.readFileSync(new URL('../drizzle/0007_rename_to_vesenti.sql', import.meta.url), 'utf8').replaceAll('--> statement-breakpoint', '')))
+    const [hdr] = await t.db.select().from(globals).where(eq(globals.key, 'header'))
+    expect((hdr!.published as { wordmark: string }).wordmark).toBe('VESENTI')
+    const [about] = await t.db.select().from(pages).where(eq(pages.slug, 'about'))
+    expect(about!.title).toBe('About Vesenti')
+    const [col] = await t.db.select().from(collections).where(eq(collections.slug, 'vesenti-s-collection'))
+    expect(col!.title).toBe("Vesenti's Collection")
   })
 })

@@ -118,7 +118,7 @@ def main():
                     regular = len(spec_lines) % 2 == 0 and spec_lines[:1] == ["Design No"]
                     specs = dict(zip(spec_lines[0::2], spec_lines[1::2])) if regular else {}
 
-                    col_name = cat_to_collection.get(cat_name, "Volta's Collection")
+                    col_name = cat_to_collection.get(cat_name, "Vesenti's Collection")
                     col_slug = slugify(col_name)
                     cat_slug = slugify(cat_name)
 

@@ -76,7 +76,7 @@ export const catDefs = [
 
 
 export const jewelItems = [
-  { slug: 'volta-twist-ring', name: 'Volta Twist Ring', cat: 'rings', price: 799, imgIdx: 1, style: 'Minimal', desc: 'Our signature twisted band, finished in 18K gold plating with an anti-tarnish coat. Light, skin-friendly and made for every day.' },
+  { slug: 'vesenti-twist-ring', name: 'Vesenti Twist Ring', cat: 'rings', price: 799, imgIdx: 1, style: 'Minimal', desc: 'Our signature twisted band, finished in 18K gold plating with an anti-tarnish coat. Light, skin-friendly and made for every day.' },
   { slug: 'solitaire-halo-ring', name: 'Solitaire Halo Ring', cat: 'rings', price: 1299, imgIdx: 2, style: 'Everyday', desc: 'A sparkling solitaire ringed by a halo of tiny stones on a split shank. Everyday luxury in 18K gold plating.' },
   { slug: 'petal-cocktail-ring', name: 'Petal Cocktail Ring', cat: 'rings', price: 1499, imgIdx: 3, style: 'Statement', desc: 'A flower of pear-cut purple and amber stones around a bright centre. A statement ring that stays comfortable all day.' },
   { slug: 'classic-band-ring', name: 'Classic Band Ring', cat: 'rings', price: 499, imgIdx: 4, style: 'Minimal', desc: 'A slim, polished stacking band. Wear it alone or layered, in skin-friendly 18K gold plating.' },
@@ -118,7 +118,7 @@ export const colDefs = [
     type: 'manual' as const,
     filterable: true,
     sortOrder: 0,
-    productSlugs: ['volta-twist-ring', 'solitaire-halo-ring', 'crescent-moon-necklace', 'serpent-cuff-bracelet', 'ganesha-silver-idol'],
+    productSlugs: ['vesenti-twist-ring', 'solitaire-halo-ring', 'crescent-moon-necklace', 'serpent-cuff-bracelet', 'ganesha-silver-idol'],
   },
   {
     slug: 'new-arrivals',
@@ -136,7 +136,7 @@ export const colDefs = [
     type: 'manual' as const,
     filterable: false,
     sortOrder: 2,
-    productSlugs: ['volta-twist-ring', 'pearl-drop-necklace', 'infinity-chain-bracelet', 'classic-band-ring'],
+    productSlugs: ['vesenti-twist-ring', 'pearl-drop-necklace', 'infinity-chain-bracelet', 'classic-band-ring'],
   },
   {
     slug: 'sacred-idols',

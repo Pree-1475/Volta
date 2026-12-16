@@ -29,7 +29,7 @@ export function Login({ onLogin }: { onLogin: (user: { username: string; name: s
   return (
     <div className="adm-login">
       <div className="adm-login__brand">
-        <div className="adm-brand">VOLTA</div>
+        <div className="adm-brand">VESENTI</div>
         <p>Manage your products, pages and photos. Everything you change here appears on the shop.</p>
       </div>
       <div className="adm-login__form">

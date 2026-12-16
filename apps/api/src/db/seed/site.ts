@@ -6,7 +6,7 @@ import { globals } from '../schema'
 // hallmark) are placeholders until the owner confirms the real policies; see docs/cms/decisions.md.
 const content: { [K in GlobalKey]: unknown } = {
   header: {
-    wordmark: 'VOLTA',
+    wordmark: 'VESENTI',
     searchPlaceholder: 'Search …',
     links: [
       { label: 'Home', link: '/' },
@@ -45,12 +45,12 @@ const content: { [K in GlobalKey]: unknown } = {
     ],
     social: [],
     tagline: 'Made with care in India',
-    copyright: '© 2026 Volta. All rights reserved.',
+    copyright: '© 2026 Vesenti. All rights reserved.',
   },
 }
 
 const settings = {
-  brand: { name: 'Volta', tagline: 'Gold Plated Jewelry & Silver God Idols' },
+  brand: { name: 'Vesenti', tagline: 'Gold Plated Jewelry & Silver God Idols' },
   // Placeholder contact details so the shop works end to end. Replace them in the admin: Site & Globals → Settings.
   contact: { ...PLACEHOLDER_CONTACT, address: '' },
   commerce: { mode: 'enquiry', enquiryMessage: 'Hi, I’m interested in {product} ({price}).' },
@@ -61,9 +61,9 @@ const settings = {
     shippingText: 'Free insured shipping across India in 3–5 working days. Easy 30-day returns on unworn pieces.',
   },
   seo: {
-    titleSuffix: '— Volta',
+    titleSuffix: '— Vesenti',
     defaultDescription:
-      'Volta: 18K gold plated rings, bracelets and necklaces for every day, and handcrafted pure silver god idols.',
+      'Vesenti: 18K gold plated rings, bracelets and necklaces for every day, and handcrafted pure silver god idols.',
   },
 }
 

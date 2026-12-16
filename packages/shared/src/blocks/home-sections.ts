@@ -185,5 +185,5 @@ export const newsletter = defineBlock({
     { key: 'buttonLabel', label: 'Button text', type: 'text' },
     { key: 'successMessage', label: 'Message after signing up', type: 'text' },
   ],
-  defaults: { eyebrow: 'THE VOLTA LIST', title: 'Be the first to open what’s new', text: 'New arrivals and silver idol collections, delivered to your inbox.', buttonLabel: 'SUBSCRIBE', successMessage: 'Thank you. We’ll be in touch.' },
+  defaults: { eyebrow: 'THE VESENTI LIST', title: 'Be the first to open what’s new', text: 'New arrivals and silver idol collections, delivered to your inbox.', buttonLabel: 'SUBSCRIBE', successMessage: 'Thank you. We’ll be in touch.' },
 })

@@ -120,7 +120,7 @@ export const listingHero = defineBlock({
     image: requiredImage,
     /** Which part of the picture stays in view (x% y%). The banner is a wide strip, so a tall photo is cropped. */
     imagePosition: z.string().trim().regex(/^\d{1,3}% \d{1,3}%$/, 'Use two percentages, like 50% 60%').default('75% 22%'),
-    title: z.string().trim().max(60).default('volta'),
+    title: z.string().trim().max(60).default('vesenti'),
     quickLinks: z.array(z.object({ label: z.string().trim().min(1).max(40), description: z.string().trim().max(100).default(''), categorySlug: z.string().trim().max(120) })).max(8),
   }),
   fields: [
@@ -137,7 +137,7 @@ export const listingHero = defineBlock({
       ],
     },
   ],
-  defaults: { image: emptyImage(), imagePosition: '75% 22%', title: 'volta', quickLinks: [] },
+  defaults: { image: emptyImage(), imagePosition: '75% 22%', title: 'vesenti', quickLinks: [] },
 })
 
 export const productListing = defineBlock({

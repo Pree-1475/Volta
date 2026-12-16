@@ -7,7 +7,7 @@ import type { Storage } from '../../lib/storage'
 import { uploadImage } from '../../modules/media/service'
 
 const SOURCE = 'https://www.kushals.com/products.json'
-const UA = 'Mozilla/5.0 (compatible; VoltaCatalogueSync/1.0)'
+const UA = 'Mozilla/5.0 (compatible; VesentiCatalogueSync/1.0)'
 const MAX_PHOTOS = 40 // the product model holds at most 40; the source's most is 33
 const NEW_PHOTO_MIN_WIDTH = 1000 // anything this wide came from this sync; the document's thumbnails are 300px
 // The database is far away from a laptop (~250 ms a round trip), so work in parallel rather than wait on each step.

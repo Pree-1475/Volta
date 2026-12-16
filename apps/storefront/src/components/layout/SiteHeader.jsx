@@ -20,7 +20,7 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
   const links = (site?.header?.links || []).map((l) => ({ ...l, end: l.link === '/' }))
-  const wordmark = site?.header?.wordmark || 'VOLTA'
+  const wordmark = site?.header?.wordmark || 'VESENTI'
   const searchPlaceholder = site?.header?.searchPlaceholder || ''
   const { phone, whatsapp } = site?.settings?.contact || {}
 

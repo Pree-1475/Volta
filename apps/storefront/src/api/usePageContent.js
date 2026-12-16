@@ -19,10 +19,10 @@ export function usePageContent(slug) {
   useEffect(() => {
     if (!live) return undefined
     const onMessage = (e) => {
-      if (e.source === window.parent && e.data?.type === 'volta-preview' && Array.isArray(e.data.blocks)) setLiveBlocks(e.data.blocks)
+      if (e.source === window.parent && e.data?.type === 'vesenti-preview' && Array.isArray(e.data.blocks)) setLiveBlocks(e.data.blocks)
     }
     window.addEventListener('message', onMessage)
-    window.parent.postMessage({ type: 'volta-preview-ready' }, '*') // asks the admin to send the current blocks
+    window.parent.postMessage({ type: 'vesenti-preview-ready' }, '*') // asks the admin to send the current blocks
     return () => window.removeEventListener('message', onMessage)
   }, [live])
 

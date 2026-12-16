@@ -3,7 +3,7 @@ import { emptyImage, href, imageRef } from './common'
 import type { FieldSpec } from './field-spec'
 
 /** The contact details a new shop starts with. The dashboard reminds the owner until they are replaced. */
-export const PLACEHOLDER_CONTACT = { phone: '+91 98765 43210', whatsapp: '919876543210', email: 'hello@volta.example' } as const
+export const PLACEHOLDER_CONTACT = { phone: '+91 98765 43210', whatsapp: '919876543210', email: 'hello@vesenti.example' } as const
 
 /** What visitors may see: a value that is still the placeholder is hidden, so nobody phones or messages a made-up number. */
 export const publicContact = <T extends { phone: string; whatsapp: string; email: string }>(contact: T): T => ({
@@ -16,7 +16,7 @@ export const publicContact = <T extends { phone: string; whatsapp: string; email
 const link = z.object({ label: z.string().trim().min(1).max(60), link: href })
 
 export const headerGlobal = z.object({
-  wordmark: z.string().trim().min(1).max(30).default('VOLTA'),
+  wordmark: z.string().trim().min(1).max(30).default('VESENTI'),
   searchPlaceholder: z.string().trim().max(60).default('Search …'),
   links: z.array(link).max(8).default([]),
 })
@@ -124,7 +124,7 @@ export type LabelKey = (typeof labelSpecs)[number]['key']
 const labels = z.object(Object.fromEntries(labelSpecs.map((l) => [l.key, z.string().trim().max(160).transform((v) => v || l.text).default(l.text)])) as Record<LabelKey, z.ZodDefault<z.ZodEffects<z.ZodString, string, string>>>)
 
 export const siteSettings = z.object({
-  brand: z.object({ name: z.string().trim().min(1).max(40).default('Volta'), tagline: z.string().trim().max(160).default(''), logo: imageRef.default(emptyImage()) }).default({}),
+  brand: z.object({ name: z.string().trim().min(1).max(40).default('Vesenti'), tagline: z.string().trim().max(160).default(''), logo: imageRef.default(emptyImage()) }).default({}),
   contact: z.object({ phone: z.string().trim().max(30).default(''), email: z.string().trim().max(120).default(''), whatsapp: z.string().trim().max(20).default(''), address: z.string().trim().max(300).default('') }).default({}),
   commerce: z.object({
     /** "enquiry": product pages show an enquiry button, no cart. "shop": reserved for the checkout phase. */
@@ -139,7 +139,7 @@ export const siteSettings = z.object({
     shippingText: z.string().trim().max(600).default(''),
   }).default({}),
   labels: labels.default({}),
-  seo: z.object({ titleSuffix: z.string().trim().max(60).default(' — Volta'), defaultDescription: z.string().trim().max(300).default(''), defaultImage: imageRef.default(emptyImage()) }).default({}),
+  seo: z.object({ titleSuffix: z.string().trim().max(60).default(' — Vesenti'), defaultDescription: z.string().trim().max(300).default(''), defaultImage: imageRef.default(emptyImage()) }).default({}),
 })
 export type SiteSettings = z.infer<typeof siteSettings>
 
@@ -179,7 +179,7 @@ export const settingsDefinition: { label: string; description: string; fields: F
     {
       key: 'seo', label: 'Search engines', type: 'group',
       fields: [
-        { key: 'titleSuffix', label: 'Title ending', type: 'text', hint: 'Added to page titles, e.g. "— Volta".' },
+        { key: 'titleSuffix', label: 'Title ending', type: 'text', hint: 'Added to page titles, e.g. "— Vesenti".' },
         { key: 'defaultDescription', label: 'Default description', type: 'textarea', hint: 'Used where a page has no description of its own.' },
       ],
     },

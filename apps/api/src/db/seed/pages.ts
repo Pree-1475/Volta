@@ -73,7 +73,7 @@ async function homeBlocks({ db, storage, prodIds }: Ctx): Promise<Block[]> {
       ],
     }),
     block('newsletter', 'newsletter', {
-      eyebrow: 'THE VOLTA LIST',
+      eyebrow: 'THE VESENTI LIST',
       title: 'Be the first to open what’s new',
       text: 'New arrivals and silver idol collections, delivered to your inbox.',
       buttonLabel: 'SUBSCRIBE',
@@ -86,14 +86,14 @@ async function collectionsBlocks({ db, storage }: Ctx): Promise<Block[]> {
   const img = async (file: string, alt: string) => ({ mediaId: await ensureMedia(db, storage, file, alt), alt })
   return [
     block('banner', 'listing_hero', {
-      title: 'volta',
-      image: await img('showcase/switcher-women.jpg', 'Woman wearing Volta 18K gold-plated jewelry'),
+      title: 'vesenti',
+      image: await img('showcase/switcher-women.jpg', 'Woman wearing Vesenti 18K gold-plated jewelry'),
       quickLinks: [
         { label: 'Rings', description: 'Sculpted 18K gold-plated bands & solitaires', categorySlug: 'rings' },
         { label: 'Necklaces', description: 'Layered chains, chokers & pendants', categorySlug: 'necklaces' },
         { label: 'Bracelets', description: 'Fine links, cuffs & tennis bracelets', categorySlug: 'bracelets' },
         { label: 'Silver Idols', description: 'BIS hallmarked 999 & 925 silver deities', categorySlug: 'silver-god-idols' },
-        { label: 'All Jewelry', description: 'Explore the complete Volta collection', categorySlug: 'all' },
+        { label: 'All Jewelry', description: 'Explore the complete Vesenti collection', categorySlug: 'all' },
       ],
     }),
     block('grid', 'product_listing', {
@@ -106,7 +106,7 @@ async function collectionsBlocks({ db, storage }: Ctx): Promise<Block[]> {
     block('story', 'collection_story', {
       headingSuffix: 'Handcrafted Elegance in 18K Gold & Pure Silver',
       fallback:
-        'Discover Volta’s collection of 18K gold-plated rings, layered necklaces and delicate bracelets alongside BIS hallmarked 999 and 925 pure silver god idols. Each piece is finished with a skin-friendly, anti-tarnish coat built to keep its warmth and lustre through daily wear.\n\nWhether you are styling effortless minimal layers for work, choosing a statement piece for festive evenings, or selecting a sacred silver idol for your home altar, every Volta design is crafted in India with care.',
+        'Discover Vesenti’s collection of 18K gold-plated rings, layered necklaces and delicate bracelets alongside BIS hallmarked 999 and 925 pure silver god idols. Each piece is finished with a skin-friendly, anti-tarnish coat built to keep its warmth and lustre through daily wear.\n\nWhether you are styling effortless minimal layers for work, choosing a statement piece for festive evenings, or selecting a sacred silver idol for your home altar, every Vesenti design is crafted in India with care.',
     }),
   ]
 }
@@ -116,10 +116,10 @@ const placeholder = (heading: string) => [block('intro', 'rich_text', { heading,
 /** Creates the home and collections pages (published) and about/contact (unpublished placeholders). */
 export async function seedPages(ctx: Ctx) {
   const seeds: Array<{ slug: string; title: string; template: PageTemplate; description: string; blocks: Block[]; publish: boolean }> = [
-    { slug: 'home', title: 'Volta — Gold Plated Jewelry & Silver God Idols', template: 'home', description: 'Volta: 18K gold plated rings, bracelets and necklaces for every day, and handcrafted pure silver god idols.', blocks: await homeBlocks(ctx), publish: true },
-    { slug: 'collections', title: 'Collections', template: 'collection', description: 'Browse Volta’s 18K gold-plated jewellery and hallmarked pure silver god idols.', blocks: await collectionsBlocks(ctx), publish: true },
-    { slug: 'about', title: 'About Volta', template: 'content', description: '', blocks: placeholder('About Volta'), publish: false },
-    { slug: 'contact', title: 'Contact Us', template: 'content', description: '', blocks: placeholder('Contact Volta'), publish: false },
+    { slug: 'home', title: 'Vesenti — Gold Plated Jewelry & Silver God Idols', template: 'home', description: 'Vesenti: 18K gold plated rings, bracelets and necklaces for every day, and handcrafted pure silver god idols.', blocks: await homeBlocks(ctx), publish: true },
+    { slug: 'collections', title: 'Collections', template: 'collection', description: 'Browse Vesenti’s 18K gold-plated jewellery and hallmarked pure silver god idols.', blocks: await collectionsBlocks(ctx), publish: true },
+    { slug: 'about', title: 'About Vesenti', template: 'content', description: '', blocks: placeholder('About Vesenti'), publish: false },
+    { slug: 'contact', title: 'Contact Us', template: 'content', description: '', blocks: placeholder('Contact Vesenti'), publish: false },
   ]
 
   for (const s of seeds) {
