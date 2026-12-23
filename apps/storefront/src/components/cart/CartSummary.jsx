@@ -8,7 +8,7 @@ export default function CartSummary({ itemCount, subtotal, enquiryUrl, siteLoadi
       <dl className="basket-summary__rows">
         <div>
           <dt>Total items</dt>
-          <dd>{itemCount}</dd>
+          <dd aria-live="polite">{itemCount}</dd>
         </div>
         {subtotal > 0 && (
           <div>
