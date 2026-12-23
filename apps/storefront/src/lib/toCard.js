@@ -2,6 +2,7 @@
 export function toCard(p) {
   return {
     id: p.id,
+    slug: p.slug,
     name: p.name,
     href: p.href,
     image: p.image,
@@ -11,5 +12,6 @@ export function toCard(p) {
     priceFrom: p.priceFrom,
     badge: p.badge,
     rating: p.rating,
+    inStock: p.inStock,
   }
 }
