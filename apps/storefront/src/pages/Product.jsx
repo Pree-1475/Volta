@@ -6,6 +6,8 @@ import { useLabel, useSite } from '../api/SiteContext.jsx'
 import { TRUST_ICONS } from '../components/home/trust-bar/TrustBar.jsx'
 import ProductCard from '../components/ui/ProductCard.jsx'
 import ProductCarousel from '../components/ui/ProductCarousel.jsx'
+import AddToBagButton from '../components/ui/AddToBagButton.jsx'
+import { useEnquiryCart } from '../context/EnquiryCartContext.jsx'
 import { usePrefersReduced, useMedia } from '../hooks.js'
 import { formatPrice } from '../lib/formatPrice.js'
 import { toCard } from '../lib/toCard.js'
@@ -53,6 +55,7 @@ function ProductView({ product: p, related }) {
   const enquireButton = useLabel('enquireButton')
   const enquireShort = useLabel('enquireShort')
   const { site } = useSite()
+  const { addItem } = useEnquiryCart()
   const reduced = usePrefersReduced()
   const mobile = useMedia('(max-width: 767px)')
   const ctaRow = useRef(null)
@@ -73,9 +76,15 @@ function ProductView({ product: p, related }) {
   const mode3d = modelCategory ? 'model' : p.purity ? 'turn' : null
   const settings = site?.settings
   const whatsapp = (settings?.contact?.whatsapp || '').replace(/\D/g, '')
-  const choice = [variants.length > 1 ? variant.label : '', ...groups.map((g) => picks[g.label] ?? g.values[0].label)].filter(Boolean).join(', ')
+  const selectedOptions = Object.fromEntries(groups.map((g) => [g.label, picks[g.label] ?? g.values[0].label]))
+  const variantLabel = variants.length > 1 ? variant.label : null
+  const choice = [variantLabel || '', ...Object.values(selectedOptions)].filter(Boolean).join(', ')
   const enquiry = (settings?.commerce?.enquiryMessage || '').replace('{product}', choice ? `${p.name} (${choice})` : p.name).replace('{price}', formatPrice(price))
   const enquiryUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(enquiry)}` : null
+  const addToBag = () => addItem(
+    { id: p.id, slug: p.slug, name: p.name, href: `/product/${p.slug}`, image: p.images?.[0] || p.image, price, compareAt: was ?? null, inStock: p.inStock },
+    { variant: variantLabel, options: selectedOptions },
+  )
   // Promises that only hold for silver (hallmarking) stay off other products.
   const isSilver = !!p.purity || /silver/i.test(p.material || '')
   const trust = (site?.trust?.items || []).filter((t) => !t.silverOnly || isSilver)
@@ -139,11 +148,12 @@ function ProductView({ product: p, related }) {
 
             <Options variants={variants} variantIdx={variantIdx} onVariant={setVariantIdx} groups={groups} picks={picks} onPick={(g, v) => setPicks((s) => ({ ...s, [g]: v }))} />
 
-            {enquiryUrl && (
-              <div ref={ctaRow} className="mt-8">
+            <div ref={ctaRow} className="mt-8 grid gap-3">
+              <AddToBagButton variant="inline" productId={p.id} name={p.name} onAddToBag={addToBag} soldOut={!p.inStock} />
+              {enquiryUrl && (
                 <a href={enquiryUrl} target="_blank" rel="noopener noreferrer" className="block w-full rounded-full bg-ink text-ivory py-4 text-center text-sm tracking-wide hover:bg-gold transition-colors">{enquireButton}</a>
-              </div>
-            )}
+              )}
+            </div>
 
             <PincodeChecker />
 
