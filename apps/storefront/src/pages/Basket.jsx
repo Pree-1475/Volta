@@ -19,7 +19,7 @@ export default function Basket() {
 
   useEffect(() => {
     const suffix = site?.settings?.seo?.titleSuffix || ''
-    document.title = `Enquiry Basket${suffix}`.trim()
+    document.title = `Enquiry Basket ${suffix}`.trim()
   }, [site])
 
   return (
