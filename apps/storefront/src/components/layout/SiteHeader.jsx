@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useSite } from '../../api/SiteContext.jsx'
-import { SearchIcon } from '../ui/icons.jsx'
+import { useEnquiryCart } from '../../context/EnquiryCartContext.jsx'
+import { BagIcon, SearchIcon } from '../ui/icons.jsx'
 import './SiteHeader.css'
 
 const Svg = ({ children, size = 16 }) => (
@@ -15,6 +16,7 @@ const MenuIcon = ({ open }) => <Svg size={20}>{open ? <path d="M5 5l14 14M19 5 5
 /** Header: help/phone left, wordmark centre, search + account/wishlist/bag right, centred link row below. */
 export default function SiteHeader() {
   const { site } = useSite()
+  const { itemCount, openDrawer } = useEnquiryCart()
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -54,6 +56,10 @@ export default function SiteHeader() {
             <button type="submit" className="sh-search__btn" aria-label="Search"><SearchIcon size={15} /></button>
           </form>
           {phone && <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className="sh-gold sh-contact-m" aria-label="Call us"><PhoneIcon /></a>}
+          <button type="button" className="sh-round sh-bag" aria-label={itemCount > 0 ? `Open enquiry basket, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}` : 'Open enquiry basket'} aria-haspopup="dialog" onClick={openDrawer}>
+            <BagIcon size={18} />
+            {itemCount > 0 && <span className="sh-count" aria-hidden="true">{itemCount > 99 ? '99+' : itemCount}</span>}
+          </button>
         </div>
       </div>
       <nav className="site-header__nav" aria-label="Primary">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 /** Calls `onAddToBag(productId)`. No cart logic lives here. A small clasp snaps shut on press (visual feedback only). */
-export default function AddToBagButton({ productId, name, onAddToBag = () => {}, loading = false, disabled = false, soldOut = false }) {
+export default function AddToBagButton({ productId, name, onAddToBag = () => {}, loading = false, disabled = false, soldOut = false, variant = 'card' }) {
   const off = disabled || soldOut || loading
   const [done, setDone] = useState(false)
   const timer = useRef(0)
@@ -9,7 +9,7 @@ export default function AddToBagButton({ productId, name, onAddToBag = () => {},
   return (
     <button
       type="button"
-      className={`bag-btn${done ? ' is-clasped' : ''}`}
+      className={`bag-btn${variant === 'inline' ? ' bag-btn--inline' : ''}${done ? ' is-clasped' : ''}`}
       disabled={off}
       aria-busy={loading || undefined}
       onClick={(e) => {

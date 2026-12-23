@@ -2,6 +2,7 @@ import { memo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import WishlistButton from '../../ui/WishlistButton.jsx'
 import AddToBagButton from '../../ui/AddToBagButton.jsx'
+import { useEnquiryCart } from '../../../context/EnquiryCartContext.jsx'
 import Price from '../../ui/Price.jsx'
 
 /**
@@ -9,6 +10,8 @@ import Price from '../../ui/Price.jsx'
  */
 function ShowcaseCard({ product, addToBagVisibility = 'hover', isWishlisted, onToggleWishlist, onAddToBag }) {
   const { id, name, href, price, priceFrom, studioImage, onModelImage } = product
+  const { addItem } = useEnquiryCart()
+  const handleAdd = onAddToBag ?? (() => addItem(product))
   const warmed = useRef(false)
   const warm = () => {
     if (warmed.current || !onModelImage) return
@@ -22,7 +25,7 @@ function ShowcaseCard({ product, addToBagVisibility = 'hover', isWishlisted, onT
         <img className="pcard__img is-active scard__studio" src={studioImage.src} srcSet={studioImage.srcSet} sizes={sizes} alt={studioImage.alt} width="400" height="400" loading="lazy" decoding="async" draggable="false" />
         {onModelImage && <img className="scard__model" src={onModelImage.src} srcSet={onModelImage.srcSet} sizes={sizes} alt="" aria-hidden="true" width="600" height="1000" loading="lazy" decoding="async" draggable="false" />}
         {onToggleWishlist && <WishlistButton productId={id} name={name} isWishlisted={isWishlisted} onToggle={onToggleWishlist} />}
-        {onAddToBag && <AddToBagButton productId={id} name={name} onAddToBag={onAddToBag} />}
+        <AddToBagButton productId={id} name={name} onAddToBag={handleAdd} />
       </div>
       <h3 className="pcard__name"><Link to={href} className="pcard__link">{name}</Link></h3>
       <Price price={price} from={priceFrom} />
