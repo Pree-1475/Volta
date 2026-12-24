@@ -13,7 +13,7 @@
   .dock-sheet.is-open { visibility: visible; pointer-events: auto; }
   .dock-sheet__backdrop { position: absolute; inset: 0; background: var(--dock-backdrop); opacity: 0; transition: opacity 300ms var(--ease-out); }
   .dock-sheet.is-open .dock-sheet__backdrop { opacity: 1; }
-  .dock-sheet__panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 84svh; overflow-y: auto; padding: 20px var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--color-surface-page); border-radius: 20px 20px 0 0; transform: translateY(100%); transition: transform 350ms var(--ease-out); font-family: var(--font-sans); color: var(--color-ink); }
+  .dock-sheet__panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 84svh; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 20px var(--gutter) calc(24px + env(safe-area-inset-bottom, 0px)); background: var(--color-surface-page); border-radius: 20px 20px 0 0; transform: translateY(100%); transition: transform 350ms var(--ease-out); font-family: var(--font-sans); color: var(--color-ink); }
   .dock-sheet.is-open .dock-sheet__panel { transform: none; }
   .dock-sheet__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
   .dock-sheet__title { margin: 0; font: 400 1.5rem / 1 var(--font-display-light); }

@@ -33,7 +33,7 @@ export default function DockSheet({ open, title, onClose, children }) {
   return (
     <div className={`dock-sheet${open ? ' is-open' : ''}`} aria-hidden={!open}>
       <div className="dock-sheet__backdrop" onClick={onClose} />
-      <div ref={panel} className="dock-sheet__panel" role="dialog" aria-modal="true" aria-label={title} hidden={!open}>
+      <div ref={panel} className="dock-sheet__panel" data-lenis-prevent role="dialog" aria-modal="true" aria-label={title} hidden={!open}>
         <div className="dock-sheet__head">
           <h2 className="dock-sheet__title">{title}</h2>
           <button type="button" className="dock-sheet__close" aria-label={`Close ${title}`} onClick={onClose}>
