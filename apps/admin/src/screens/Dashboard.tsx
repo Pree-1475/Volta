@@ -10,6 +10,7 @@ interface DashboardData {
     productsWithoutPhotos: number
     lowStock: number
     pendingReviews: number
+    pendingVerificationOrders?: number
     unpublishedPageChanges: number
   }
   recentAudit: Array<{ id: string; username: string; action: string; entity: string; summary: string; createdAt: string }>
@@ -26,6 +27,7 @@ export function Dashboard() {
 
   const c = data.counts
   const stats = [
+    { label: 'Orders awaiting verification', value: c.pendingVerificationOrders ?? 0, to: '/orders', alert: (c.pendingVerificationOrders ?? 0) > 0 },
     { label: 'Pages with unpublished changes', value: c.unpublishedPageChanges, to: '/pages', alert: c.unpublishedPageChanges > 0 },
     { label: 'Products without photos', value: c.productsWithoutPhotos, to: '/products', alert: c.productsWithoutPhotos > 0 },
     { label: 'Low-stock options', value: c.lowStock, to: '/products', alert: c.lowStock > 0 },

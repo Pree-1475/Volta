@@ -12,7 +12,7 @@ import {
   updateCartItemQuantity,
 } from './cartHelpers.js'
 import { CART_STORAGE_KEY, CART_VERSION, loadCart, saveCart } from './cartStorage.js'
-import { buildBasketEnquiryMessage, buildBasketEnquiryUrl, buildWhatsAppUrl } from './whatsappEnquiry.js'
+import { buildBasketEnquiryMessage, buildBasketEnquiryUrl, buildOrderWhatsAppUrl, buildWhatsAppUrl } from './whatsappEnquiry.js'
 
 const ring = {
   id: 'product-1',
@@ -197,4 +197,27 @@ test('encodes special characters and long names, and refuses empty baskets or mi
   assert.equal(buildBasketEnquiryUrl(items, { whatsapp: '   ' }), null)
   assert.equal(buildBasketEnquiryMessage([]), '')
   assert.equal(buildWhatsAppUrl('', message), null)
+})
+
+test('builds an optional WhatsApp summary link for a placed UPI order', () => {
+  const url = buildOrderWhatsAppUrl(
+    {
+      orderNumber: 'VES-20261225-ABC123',
+      total: 1598,
+      upiTransactionId: 'UTR436012345678',
+      customerName: 'Aarav',
+      customerPhone: '+91 98765 11223',
+      shippingAddress: '42 Residency Road',
+      city: 'Bengaluru',
+      state: 'Karnataka',
+      pincode: '560001',
+      items: [{ productName: 'Gold Ring', variantLabel: 'Size 16', quantity: 2 }],
+    },
+    '919876543210',
+  )
+  assert.ok(url.startsWith('https://wa.me/919876543210?text='))
+  const text = decodeURIComponent(url.split('?text=')[1])
+  assert.match(text, /VES-20261225-ABC123/)
+  assert.match(text, /UTR436012345678/)
+  assert.match(text, /Gold Ring \(Size 16\) × 2/)
 })

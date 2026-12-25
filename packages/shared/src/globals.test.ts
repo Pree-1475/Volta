@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ZodObject, ZodRawShape } from 'zod'
+import { buildUpiUri } from './entities'
 import { labelsDefinition, labelSpecs, siteSettings, settingsDefinition } from './globals'
 
 describe.each([['settingsDefinition', settingsDefinition], ['labelsDefinition', labelsDefinition]])('%s', (_name, definition) => {
@@ -28,5 +29,15 @@ describe('labels', () => {
 
   it('have a unique key each', () => {
     expect(new Set(labelSpecs.map((l) => l.key)).size).toBe(labelSpecs.length)
+  })
+})
+
+describe('UPI QR settings & URI builder', () => {
+  it('validates UPI VPA format and builds a clean upi://pay URI', () => {
+    expect(siteSettings.safeParse({ payments: { upiId: 'vesenti@okaxis' } }).success).toBe(true)
+    expect(siteSettings.safeParse({ payments: { upiId: 'not-a-upi-id' } }).success).toBe(false)
+    expect(buildUpiUri({ vpa: 'vesenti@okaxis', payeeName: 'Vesenti Jewels', amountRupees: 1499.5, orderNumber: 'VES-123' })).toBe(
+      'upi://pay?pa=vesenti%40okaxis&pn=Vesenti%20Jewels&tr=VES-123&tn=Order%20VES-123&am=1499.50&cu=INR',
+    )
   })
 })

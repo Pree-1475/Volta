@@ -136,3 +136,56 @@ export const productListQuery = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 })
 export const pincodeInput = z.object({ pincode: z.string().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit pincode') })
+
+// ---- Orders & UPI QR checkout ------------------------------------------------------
+export const orderStatus = z.enum(['pending_payment', 'payment_submitted', 'confirmed', 'shipped', 'cancelled'])
+export type OrderStatus = z.infer<typeof orderStatus>
+
+export const orderItemInput = z.object({
+  productId: z.string().uuid(),
+  variantId: z.string().uuid().nullable().default(null),
+  variantLabel: z.string().trim().max(80).nullable().default(null),
+  options: z.record(z.string().trim().max(60)).default({}),
+  quantity: z.number().int().min(1).max(99),
+})
+
+export const checkoutCreateInput = z.object({
+  customerName: z.string().trim().min(2, 'Enter your full name').max(120),
+  customerPhone: z.string().trim().regex(/^[+\d][\d\s-]{7,18}$/, 'Enter a valid phone number'),
+  customerEmail: z.string().trim().toLowerCase().email('Enter a valid email').max(200).or(z.literal('')).default(''),
+  shippingAddress: z.string().trim().min(5, 'Enter your delivery address').max(500),
+  city: z.string().trim().min(2, 'Enter your city').max(100),
+  state: z.string().trim().min(2, 'Enter your state').max(100),
+  pincode: z.string().trim().regex(/^[1-9]\d{5}$/, 'Enter a valid 6-digit pincode'),
+  notes: z.string().trim().max(400).default(''),
+  items: z.array(orderItemInput).min(1, 'Your basket is empty').max(50),
+})
+export type CheckoutCreateInput = z.infer<typeof checkoutCreateInput>
+
+export const orderConfirmUpiInput = z.object({
+  token: z.string().min(10).max(300),
+  transactionId: z
+    .string()
+    .trim()
+    .min(6, 'Enter a valid UPI Transaction ID / UTR (at least 6 characters)')
+    .max(60)
+    .regex(/^[a-zA-Z0-9._-]+$/, 'Use letters, numbers, dots, dashes or underscores only'),
+})
+
+export const adminOrderUpdateInput = z.object({
+  status: z.enum(['confirmed', 'shipped', 'cancelled']),
+  adminNote: z.string().trim().max(500).default(''),
+})
+
+/** Builds an NPCI-compliant upi://pay intent URI for dynamic QR generation. */
+export function buildUpiUri(params: { vpa: string; payeeName: string; amountRupees: number; orderNumber: string; note?: string }) {
+  const pairs: Array<[string, string]> = [
+    ['pa', params.vpa.trim()],
+    ['pn', (params.payeeName || 'Shop').trim().slice(0, 80)],
+    ['tr', params.orderNumber],
+    ['tn', (params.note || `Order ${params.orderNumber}`).trim().slice(0, 80)],
+    ['am', params.amountRupees.toFixed(2)],
+    ['cu', 'INR'],
+  ]
+  return `upi://pay?${pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}`
+}

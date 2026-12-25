@@ -131,6 +131,17 @@ export const siteSettings = z.object({
     mode: z.enum(['enquiry', 'shop']).default('enquiry'),
     enquiryMessage: z.string().trim().max(300).default('Hi, I’m interested in {product} ({price}).'),
   }).default({}),
+  payments: z.object({
+    enableQrCheckout: z.boolean().default(true),
+    upiId: z
+      .string()
+      .trim()
+      .max(120)
+      .refine((v) => v === '' || /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,63}$/.test(v), 'Enter a valid UPI ID, e.g. vesenti@okaxis')
+      .default(''),
+    upiPayeeName: z.string().trim().max(80).default(''),
+    upiNotePrefix: z.string().trim().max(40).default('Order'),
+  }).default({}),
   delivery: z.object({
     mode: z.enum(['all', 'list']).default('all'),
     etaMinDays: z.number().int().min(1).max(30).default(3),
@@ -167,6 +178,15 @@ export const settingsDefinition: { label: string; description: string; fields: F
     {
       key: 'commerce', label: 'Enquiries', type: 'group',
       fields: [{ key: 'enquiryMessage', label: 'WhatsApp message', type: 'textarea', hint: 'What the customer\'s message starts with. {product} and {price} are filled in automatically.' }],
+    },
+    {
+      key: 'payments', label: 'UPI QR Payments', type: 'group',
+      fields: [
+        { key: 'enableQrCheckout', label: 'Enable UPI QR checkout', type: 'bool', hint: 'Shows Proceed to Checkout on the basket and generates a dynamic UPI QR code from your UPI ID.' },
+        { key: 'upiId', label: 'UPI ID (VPA)', type: 'text', hint: 'Your UPI address, e.g. vesenti@okaxis or 9876543210@ybl. Checkout stays disabled while this is empty.' },
+        { key: 'upiPayeeName', label: 'Payee name on UPI app', type: 'text', hint: 'Name customers see in GPay / PhonePe / Paytm. Defaults to your shop name if left empty.' },
+        { key: 'upiNotePrefix', label: 'Payment note prefix', type: 'text', hint: 'Shown before the order number in the customer\'s UPI app.' },
+      ],
     },
     {
       key: 'delivery', label: 'Delivery', type: 'group',

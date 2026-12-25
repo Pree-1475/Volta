@@ -83,7 +83,7 @@ function ProductView({ product: p, related }) {
   const enquiryUrl = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(enquiry)}` : null
   const addToBag = () => addItem(
     { id: p.id, slug: p.slug, name: p.name, href: `/product/${p.slug}`, image: p.images?.[0] || p.image, price, compareAt: was ?? null, inStock: p.inStock },
-    { variant: variantLabel, options: selectedOptions },
+    { variant: variantLabel, variantId: variant?.id || null, options: selectedOptions },
   )
   // Promises that only hold for silver (hallmarking) stay off other products.
   const isSilver = !!p.purity || /silver/i.test(p.material || '')

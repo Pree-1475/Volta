@@ -10,6 +10,7 @@ import { featuredRoutes } from './modules/featured/routes'
 import { filterRoutes } from './modules/filters/routes'
 import { globalRoutes } from './modules/globals/routes'
 import { mediaRoutes } from './modules/media/routes'
+import { adminOrderRoutes } from './modules/orders/routes'
 import { pageRoutes } from './modules/pages/routes'
 import { productRoutes } from './modules/products/routes'
 import { publicRoutes, seoRootRoutes } from './modules/public/routes'
@@ -43,6 +44,7 @@ export async function registerRoutes(app: FastifyInstance) {
         await secured.register(filterRoutes)
         await secured.register(globalRoutes)
         await secured.register(mediaRoutes)
+        await secured.register(adminOrderRoutes)
         await secured.register(pageRoutes)
         await secured.register(productRoutes)
         await secured.register(redirectRoutes)

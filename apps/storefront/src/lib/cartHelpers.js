@@ -44,6 +44,7 @@ export function cartItemFromProduct(product, config = {}) {
   if (!productId || !product.name) return null
 
   const variant = typeof config.variant === 'string' ? config.variant.trim() : config.variant?.label?.trim() || ''
+  const variantId = typeof config.variantId === 'string' && config.variantId.trim() ? config.variantId.trim() : null
   const options = normalizeOptions(config.options)
   const href = typeof product.href === 'string' ? product.href.trim() : ''
   const slug = (typeof product.slug === 'string' && product.slug.trim()) || slugFromHref(href)
@@ -54,6 +55,7 @@ export function cartItemFromProduct(product, config = {}) {
   return {
     id: makeCartItemId(productId, variant, options),
     productId: String(productId),
+    variantId,
     name: String(product.name).trim(),
     slug,
     href: slug ? `/product/${slug}` : href,
@@ -82,6 +84,7 @@ export function sanitizeCartItem(raw) {
   if (!Number.isInteger(quantity) || quantity < 1) return null
 
   const variant = typeof raw.variant === 'string' && raw.variant.trim() ? raw.variant.trim() : null
+  const variantId = typeof raw.variantId === 'string' && raw.variantId.trim() ? raw.variantId.trim() : null
   const options = normalizeOptions(raw.options)
   const price = raw.price != null && Number.isFinite(Number(raw.price)) && Number(raw.price) >= 0 ? Number(raw.price) : null
   const compareAt = raw.compareAt != null && Number.isFinite(Number(raw.compareAt)) ? Number(raw.compareAt) : null
@@ -89,6 +92,7 @@ export function sanitizeCartItem(raw) {
   return {
     id: makeCartItemId(productId, variant || '', options),
     productId,
+    variantId,
     name,
     slug,
     href: `/product/${slug}`,

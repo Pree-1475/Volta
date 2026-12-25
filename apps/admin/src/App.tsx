@@ -7,6 +7,7 @@ import { Login } from './screens/Login'
 import { Guide } from './screens/Guide'
 import { Dashboard } from './screens/Dashboard'
 import { Products } from './screens/products/Products'
+import { Orders } from './screens/Orders'
 import { Pages } from './screens/Pages'
 import { Site } from './screens/Site'
 import { Categories, Collections, Filters, Redirects } from './screens/resources'
@@ -22,7 +23,7 @@ import './styles/admin.css'
 const NAV: Array<{ to: string; label: string } | { group: string; items: Array<{ to: string; label: string; ownerOnly?: boolean }> }> = [
   { to: '/', label: 'Dashboard' },
   { to: '/guide', label: 'Site Guide' },
-  { group: 'Shop', items: [{ to: '/products', label: 'Products' }, { to: '/featured', label: 'Featured' }, { to: '/categories', label: 'Categories' }, { to: '/category-groups', label: 'Category groups' }, { to: '/collections', label: 'Collections' }, { to: '/filters', label: 'Filters' }, { to: '/reviews', label: 'Reviews' }] },
+  { group: 'Shop', items: [{ to: '/orders', label: 'Orders' }, { to: '/products', label: 'Products' }, { to: '/featured', label: 'Featured' }, { to: '/categories', label: 'Categories' }, { to: '/category-groups', label: 'Category groups' }, { to: '/collections', label: 'Collections' }, { to: '/filters', label: 'Filters' }, { to: '/reviews', label: 'Reviews' }] },
   { group: 'Content', items: [{ to: '/pages', label: 'Pages' }, { to: '/media', label: 'Media' }, { to: '/site', label: 'Site & Globals' }] },
   { group: 'Customers', items: [{ to: '/audience', label: 'Audience' }] },
   { group: 'Settings', items: [{ to: '/redirects', label: 'Redirects' }, { to: '/users', label: 'Users', ownerOnly: true }, { to: '/audit', label: 'Audit Log' }, { to: '/account', label: 'Account' }] },
@@ -102,6 +103,7 @@ export function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/pages" element={<Pages />} />
+              <Route path="/orders" element={<Orders />} />
               <Route path="/products" element={<Products />} />
               <Route path="/featured" element={<FeaturedScreen />} />
               <Route path="/category-groups" element={<CategoryGroupsScreen />} />

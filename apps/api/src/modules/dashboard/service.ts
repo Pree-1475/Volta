@@ -1,7 +1,7 @@
 import { and, count, desc, eq, exists, isNotNull, isNull, lte, notExists, sql } from 'drizzle-orm'
 import type { Executor } from '../../db/client'
 import { PLACEHOLDER_CONTACT, siteSettings } from '@volta/shared'
-import { auditLog, categories, collections, globals, pageVersions, pages, productMedia, productVariants, products, reviews } from '../../db/schema'
+import { auditLog, categories, collections, globals, orders, pageVersions, pages, productMedia, productVariants, products, reviews } from '../../db/schema'
 
 export async function getDashboard(db: Executor) {
   const [
@@ -15,6 +15,7 @@ export async function getDashboard(db: Executor) {
     recentAudit,
     [settingsRow],
     liveProducts,
+    [{ pendingVerificationOrders }],
   ] = await Promise.all([
     db.select({ draftProducts: count() }).from(products).where(eq(products.status, 'draft')),
     db.select({ draftCategories: count() }).from(categories).where(eq(categories.status, 'draft')),
@@ -29,6 +30,7 @@ export async function getDashboard(db: Executor) {
     db.select().from(auditLog).orderBy(desc(auditLog.createdAt)).limit(10),
     db.select({ published: globals.published }).from(globals).where(eq(globals.key, 'settings')).limit(1),
     db.select({ n: count() }).from(products).where(and(eq(products.status, 'active'), exists(db.select({ one: sql`1` }).from(productMedia).where(eq(productMedia.productId, products.id))))),
+    db.select({ pendingVerificationOrders: count() }).from(orders).where(eq(orders.status, 'payment_submitted')),
   ])
 
   let unpublishedPageChanges = 0
@@ -44,7 +46,8 @@ export async function getDashboard(db: Executor) {
     }
   }
 
-  const { contact } = siteSettings.parse(settingsRow?.published ?? {})
+  const parsedSettings = siteSettings.parse(settingsRow?.published ?? {})
+  const { contact, payments } = parsedSettings
   const stillPlaceholder = (Object.keys(PLACEHOLDER_CONTACT) as Array<keyof typeof PLACEHOLDER_CONTACT>).some((k) => contact[k] === PLACEHOLDER_CONTACT[k])
   const published = (slug: string) => allPages.some((p) => p.slug === slug && p.publishedVersionId)
 
@@ -52,6 +55,7 @@ export async function getDashboard(db: Executor) {
     /** "Before you launch": things the shop still needs from the owner. Each links to the screen that fixes it. */
     checklist: [
       { id: 'contact', label: 'Replace the placeholder phone, WhatsApp number and email', done: !stillPlaceholder && contact.whatsapp !== '', to: '/site' },
+      { id: 'upi', label: 'Add your UPI ID for dynamic QR checkout', done: Boolean(payments.upiId), to: '/site' },
       { id: 'about', label: 'Write and publish the About page', done: published('about'), to: '/pages' },
       { id: 'contact-page', label: 'Write and publish the Contact page', done: published('contact'), to: '/pages' },
       { id: 'products', label: 'Have at least one live product with a photo', done: Number(liveProducts[0]?.n ?? 0) > 0, to: '/products' },
@@ -61,6 +65,7 @@ export async function getDashboard(db: Executor) {
       productsWithoutPhotos: Number(productsWithoutPhotos),
       lowStock: Number(lowStock),
       pendingReviews: Number(pendingReviews),
+      pendingVerificationOrders: Number(pendingVerificationOrders),
       unpublishedPageChanges,
     },
     recentAudit,

@@ -54,6 +54,10 @@ export async function getSiteBootstrap(db: Executor, storage: Storage) {
       brand: settings.brand,
       contact: publicContact(settings.contact),
       commerce: { mode: settings.commerce.mode, enquiryMessage: settings.commerce.enquiryMessage },
+      payments: {
+        enabled: Boolean(settings.payments.enableQrCheckout && settings.payments.upiId),
+        payeeName: settings.payments.upiPayeeName || settings.brand.name,
+      },
       delivery: {
         etaMinDays: settings.delivery.etaMinDays,
         etaMaxDays: settings.delivery.etaMaxDays,

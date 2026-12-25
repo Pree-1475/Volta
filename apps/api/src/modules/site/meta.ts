@@ -17,7 +17,7 @@ export interface PageMeta {
 }
 
 /** Routes that exist in the storefront without a CMS page behind them. */
-const APP_ROUTES: Record<string, string> = { '/search': 'Search', '/basket': 'Enquiry Basket' }
+const APP_ROUTES: Record<string, string> = { '/search': 'Search', '/basket': 'Enquiry Basket', '/checkout': 'Checkout' }
 
 const absolute = (base: string, url: string) => (/^https?:\/\//.test(url) ? url : `${base}${url}`)
 
@@ -54,6 +54,7 @@ export async function resolvePageMeta(db: Executor, storage: Storage, siteUrl: s
   if (APP_ROUTES[urlPath]) return { ...base, title: `${APP_ROUTES[urlPath]}${suffix}` }
 
   const [, first, second, ...rest] = urlPath.split('/')
+  if (rest.length === 0 && first === 'order' && second) return { ...base, title: `Order Confirmation${suffix}` }
   if (rest.length === 0 && first === 'product' && second) return productMeta(db, storage, siteUrl, second, suffix, base)
 
   if (rest.length === 0 && first === 'collections' && second) {

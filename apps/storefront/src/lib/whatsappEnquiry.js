@@ -46,3 +46,20 @@ export function buildBasketEnquiryUrl(items, { whatsapp, origin = '' } = {}) {
   if (!Array.isArray(items) || items.length === 0) return null
   return buildWhatsAppUrl(whatsapp, buildBasketEnquiryMessage(items, { origin }))
 }
+
+/** Optional WhatsApp share link after placing a UPI QR order so the buyer can notify the shop immediately. */
+export function buildOrderWhatsAppUrl(order, whatsapp) {
+  if (!order?.orderNumber) return null
+  const lines = [
+    `Hello, I have placed order *${order.orderNumber}*`,
+    `Amount: ${formatPrice(order.total)}`,
+    order.upiTransactionId ? `UPI Transaction ID (UTR): ${order.upiTransactionId}` : null,
+    `Name: ${order.customerName}`,
+    `Phone: ${order.customerPhone}`,
+    `Address: ${order.shippingAddress}, ${order.city}, ${order.state} - ${order.pincode}`,
+    '',
+    'Items:',
+    ...(order.items || []).map((it, i) => `${i + 1}. ${it.productName}${it.variantLabel ? ` (${it.variantLabel})` : ''} × ${it.quantity}`),
+  ].filter((line) => line !== null)
+  return buildWhatsAppUrl(whatsapp, lines.join('\n'))
+}

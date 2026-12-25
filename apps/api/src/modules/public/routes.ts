@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify'
 import { eq, isNotNull } from 'drizzle-orm'
 import { z } from 'zod'
 import { categories, collections, pages, products } from '../../db/schema'
+import { publicOrderRoutes } from '../orders/routes'
 import * as svc from './service'
 
 const slugParam = z.object({ slug: z.string().min(1) })
@@ -99,6 +100,8 @@ export async function publicRoutes(app: FastifyInstance) {
   )
 
   app.post('/pincode-check', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => svc.checkPincode(app.db, req.body))
+
+  await app.register(publicOrderRoutes)
 }
 
 export async function seoRootRoutes(app: FastifyInstance) {

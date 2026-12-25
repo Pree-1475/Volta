@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import { useSite } from '../../api/SiteContext.jsx'
 import { useEnquiryCart } from '../../context/EnquiryCartContext.jsx'
 import { getLenis } from '../../lenis.js'
 import CartItem from './CartItem.jsx'
@@ -7,6 +8,8 @@ import './cart.css'
 
 /** Slide-in basket drawer. Focus is trapped while open and returned to the button that opened it. */
 export default function CartDrawer() {
+  const { site } = useSite()
+  const paymentsEnabled = Boolean(site?.settings?.payments?.enabled)
   const { items, itemCount, drawerOpen, closeDrawer, updateQuantity, removeItem } = useEnquiryCart()
   const panel = useRef(null)
   const opener = useRef(null)
@@ -75,7 +78,10 @@ export default function CartDrawer() {
               ))}
             </ul>
             <footer className="cart-drawer__foot">
-              <Link to="/basket" className="cart-btn cart-btn--primary" onClick={closeDrawer}>View Basket</Link>
+              {paymentsEnabled && (
+                <Link to="/checkout" className="cart-btn cart-btn--primary" onClick={closeDrawer}>Proceed to Checkout</Link>
+              )}
+              <Link to="/basket" className={`cart-btn ${paymentsEnabled ? 'cart-btn--ghost' : 'cart-btn--primary'}`} onClick={closeDrawer}>View Basket</Link>
               <button type="button" className="cart-btn cart-btn--ghost" onClick={closeDrawer}>Continue Shopping</button>
             </footer>
           </>

@@ -13,6 +13,7 @@ export default function Basket() {
   const { items, itemCount, updateQuantity, removeItem, clearCart } = useEnquiryCart()
   const { site, loading: siteLoading } = useSite()
   const whatsapp = site?.settings?.contact?.whatsapp || ''
+  const paymentsEnabled = Boolean(site?.settings?.payments?.enabled)
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const subtotal = cartSubtotal(items)
   const enquiryUrl = buildBasketEnquiryUrl(items, { whatsapp, origin })
@@ -51,7 +52,7 @@ export default function Basket() {
                 ))}
               </ul>
             </section>
-            <CartSummary itemCount={itemCount} subtotal={subtotal} enquiryUrl={enquiryUrl} siteLoading={siteLoading} />
+            <CartSummary itemCount={itemCount} subtotal={subtotal} enquiryUrl={enquiryUrl} paymentsEnabled={paymentsEnabled} siteLoading={siteLoading} />
           </div>
         )}
       </div>
