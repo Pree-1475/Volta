@@ -16,6 +16,7 @@ import Collections from './pages/Collections.jsx'
 import Product from './pages/Product.jsx'
 import Basket from './pages/Basket.jsx'
 import Checkout from './pages/Checkout.jsx'
+import TrackOrder from './pages/TrackOrder.jsx'
 import { Search } from './pages/Search.jsx'
 import { ContentPage } from './pages/ContentPage.jsx'
 import { NotFound } from './pages/NotFound.jsx'
@@ -66,6 +67,7 @@ function AppRoutes() {
       <Route path="/basket" element={<Basket />} />
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/order/:orderNumber" element={<Checkout />} />
+      <Route path="/track-order" element={<TrackOrder />} />
       <Route path="/search" element={<Search />} />
       <Route path="/:pageSlug" element={<ContentPage />} />
       <Route path="*" element={<NotFound />} />

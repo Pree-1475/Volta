@@ -115,10 +115,24 @@
 .utr-form__actions { display: flex; align-items: center; gap: 16px; margin-top: 16px; flex-wrap: wrap; }
 
 .checkout-status-pill { display: inline-block; margin: 0 0 12px; padding: 5px 12px; border-radius: 999px; background: #fef7e0; color: #7d611c; font-size: 0.75rem; font-weight: 500; letter-spacing: 0.04em; }
+.checkout-status-pill--ok { background: #e6f4ea; color: #166534; }
+.checkout-status-pill--bad { background: #fdf3f2; color: #9c1f16; }
 .confirm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin: 22px 0; padding: 18px; border-radius: 12px; background: #FAF6EF; border: 1px solid var(--color-hairline); }
 .confirm-grid dt { color: var(--cart-muted); font-size: 0.75rem; margin-bottom: 4px; }
 .confirm-grid dd { margin: 0; font-size: 0.875rem; word-break: break-word; }
 .confirm-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---------- track order & recent checks ---------- */
+.track-stack { display: grid; gap: 24px; }
+.recent-orders__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.recent-orders__list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.recent-order { display: flex; align-items: stretch; border: 1px solid var(--color-hairline); border-radius: 12px; background: #FAF6EF; overflow: hidden; transition: border-color var(--dur-ui) var(--ease-out); }
+.recent-order.is-selected, .recent-order:hover { border-color: var(--cart-accent-strong); }
+.recent-order__btn { flex: 1; min-width: 0; padding: 12px 14px; border: 0; background: none; text-align: left; color: var(--color-ink); font: inherit; cursor: pointer; }
+.recent-order__top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.875rem; }
+.recent-order__meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; color: var(--cart-muted); font-size: 0.75rem; }
+.recent-order__remove { width: 36px; border: 0; border-left: 1px solid var(--color-hairline); background: none; color: var(--cart-muted); font-size: 1.125rem; cursor: pointer; }
+.recent-order__remove:hover { color: var(--color-ink); background: rgba(13, 17, 23, 0.04); }
 
 @media (max-width: 640px) {
   .checkout-card { padding: 20px 16px; }

@@ -36,8 +36,11 @@ export default function Basket() {
 
         {items.length === 0 ? (
           <div className="basket-empty">
-            <p>Your enquiry basket is empty. Add pieces you would like to know more about, then send one message on WhatsApp.</p>
-            <Link to="/collections" className="cart-btn cart-btn--primary">Continue Shopping</Link>
+            <p>Your enquiry basket is empty. Add pieces you would like to know more about, then send one message on WhatsApp or check out via UPI QR.</p>
+            <div className="confirm-actions">
+              <Link to="/collections" className="cart-btn cart-btn--primary">Continue Shopping</Link>
+              <Link to="/track-order" className="cart-btn cart-btn--ghost">Track Order</Link>
+            </div>
           </div>
         ) : (
           <div className="basket-layout">

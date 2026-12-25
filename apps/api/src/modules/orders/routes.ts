@@ -18,6 +18,11 @@ export async function publicOrderRoutes(app: FastifyInstance) {
     return svc.createOrder(app.db, app.storage, req.body, app.config.SESSION_SECRET)
   })
 
+  app.post('/orders/track', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
+    reply.header('Cache-Control', 'no-store')
+    return svc.trackPublicOrder(app.db, req.body, app.config.SESSION_SECRET)
+  })
+
   app.post('/orders/:orderNumber/confirm', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     reply.header('Cache-Control', 'no-store')
     const { orderNumber } = orderNumberParam.parse(req.params)

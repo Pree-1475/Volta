@@ -6,6 +6,7 @@ import { useSite } from '../api/SiteContext.jsx'
 import { useEnquiryCart } from '../context/EnquiryCartContext.jsx'
 import { cartItemSpecs, cartSubtotal } from '../lib/cartHelpers.js'
 import { formatPrice } from '../lib/formatPrice.js'
+import { getOrderToken, saveRecentOrder } from '../lib/orderStorage.js'
 import { buildOrderWhatsAppUrl } from '../lib/whatsappEnquiry.js'
 import '../components/cart/cart.css'
 
@@ -209,7 +210,10 @@ function OrderConfirmedView({ order, whatsapp }) {
               Send Order on WhatsApp
             </a>
           )}
-          <Link to="/collections" className={`cart-btn ${waUrl ? 'cart-btn--ghost' : 'cart-btn--primary'}`}>
+          <Link to="/track-order" className={`cart-btn ${waUrl ? 'cart-btn--ghost' : 'cart-btn--primary'}`}>
+            Track Order
+          </Link>
+          <Link to="/collections" className="cart-btn cart-btn--ghost">
             Continue Shopping
           </Link>
         </div>
@@ -256,9 +260,9 @@ export default function Checkout() {
   // Restore either the route's confirmed order or an in-progress pending payment order.
   useEffect(() => {
     if (routeOrderNumber) {
-      const token = window.sessionStorage.getItem(`${ORDER_TOKEN_PREFIX}${routeOrderNumber}`)
+      const token = getOrderToken(routeOrderNumber)
       if (!token) {
-        setLoadError('Order session not found on this browser. Please check your WhatsApp confirmation or place a new order.')
+        setLoadError('Order session not found on this browser. Use Track Order with your Order ID and email or phone to view it.')
         return
       }
       setLoadingOrder(true)
@@ -267,6 +271,7 @@ export default function Checkout() {
         .then((data) => {
           setOrder(data)
           setOrderToken(token)
+          saveRecentOrder({ ...data, orderToken: token, source: 'ordered' })
         })
         .catch((err) => setLoadError(err?.message || 'Unable to load order.'))
         .finally(() => setLoadingOrder(false))
@@ -315,6 +320,7 @@ export default function Checkout() {
       try {
         window.sessionStorage.setItem(`${ORDER_TOKEN_PREFIX}${res.order.orderNumber}`, res.orderToken)
       } catch { /* ignore */ }
+      saveRecentOrder({ ...res.order, orderToken: res.orderToken, source: 'ordered' })
       setOrder(res.order)
       setOrderToken(res.orderToken)
     } catch (err) {
@@ -329,6 +335,7 @@ export default function Checkout() {
     try {
       window.sessionStorage.setItem(`${ORDER_TOKEN_PREFIX}${confirmedOrder.orderNumber}`, orderToken)
     } catch { /* ignore */ }
+    saveRecentOrder({ ...confirmedOrder, orderToken, source: 'ordered' })
     setOrder(confirmedOrder)
     clearCart()
     navigate(`/order/${encodeURIComponent(confirmedOrder.orderNumber)}`, { replace: true })
@@ -359,7 +366,10 @@ export default function Checkout() {
         ) : loadError ? (
           <div className="basket-empty">
             <p>{loadError}</p>
-            <Link to="/collections" className="cart-btn cart-btn--primary">Continue Shopping</Link>
+            <div className="confirm-actions">
+              <Link to="/track-order" className="cart-btn cart-btn--primary">Track Order</Link>
+              <Link to="/collections" className="cart-btn cart-btn--ghost">Continue Shopping</Link>
+            </div>
           </div>
         ) : order && order.status !== 'pending_payment' ? (
           <OrderConfirmedView order={order} whatsapp={whatsapp} />
@@ -395,8 +405,8 @@ export default function Checkout() {
                     <input id="co-phone" type="tel" required value={form.customerPhone} onChange={setField('customerPhone')} placeholder="+91 98765 43210" autoComplete="tel" />
                   </div>
                   <div className="checkout-field checkout-field--full">
-                    <label htmlFor="co-email">Email (optional)</label>
-                    <input id="co-email" type="email" value={form.customerEmail} onChange={setField('customerEmail')} autoComplete="email" />
+                    <label htmlFor="co-email">Email *</label>
+                    <input id="co-email" type="email" required value={form.customerEmail} onChange={setField('customerEmail')} placeholder="you@example.com" autoComplete="email" />
                   </div>
                   <div className="checkout-field checkout-field--full">
                     <label htmlFor="co-address">Delivery address *</label>

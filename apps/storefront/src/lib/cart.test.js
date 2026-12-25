@@ -12,6 +12,14 @@ import {
   updateCartItemQuantity,
 } from './cartHelpers.js'
 import { CART_STORAGE_KEY, CART_VERSION, loadCart, saveCart } from './cartStorage.js'
+import {
+  RECENT_ORDERS_KEY,
+  clearRecentOrders,
+  getOrderToken,
+  loadRecentOrders,
+  removeRecentOrder,
+  saveRecentOrder,
+} from './orderStorage.js'
 import { buildBasketEnquiryMessage, buildBasketEnquiryUrl, buildOrderWhatsAppUrl, buildWhatsAppUrl } from './whatsappEnquiry.js'
 
 const ring = {
@@ -220,4 +228,29 @@ test('builds an optional WhatsApp summary link for a placed UPI order', () => {
   assert.match(text, /VES-20261225-ABC123/)
   assert.match(text, /UTR436012345678/)
   assert.match(text, /Gold Ring \(Size 16\) × 2/)
+})
+
+test('stores and restores recent orders and checks in localStorage without duplicates', () => {
+  const local = memoryStorage()
+  const session = memoryStorage({ 'volta:order-token:VES-999': 'sess-tok' })
+
+  assert.deepEqual(loadRecentOrders(memoryStorage({ [RECENT_ORDERS_KEY]: '{bad' })), [])
+
+  saveRecentOrder({ orderNumber: 'ves-101', orderToken: 'tok-1', total: 799, status: 'payment_submitted', source: 'ordered' }, local)
+  saveRecentOrder({ orderNumber: 'VES-102', orderToken: 'tok-2', total: 1598, status: 'shipped', source: 'checked' }, local)
+  // Re-checking an order that was placed here keeps its 'ordered' badge while refreshing status & token.
+  saveRecentOrder({ orderNumber: 'VES-101', orderToken: 'tok-1b', total: 799, status: 'confirmed', source: 'checked' }, local)
+
+  const recent = loadRecentOrders(local)
+  assert.equal(recent.length, 2)
+  assert.equal(recent[0].orderNumber, 'VES-101')
+  assert.equal(recent[0].status, 'confirmed')
+  assert.equal(recent[0].source, 'ordered')
+  assert.equal(getOrderToken('ves-101', local, session), 'tok-1b')
+  assert.equal(getOrderToken('ves-999', local, session), 'sess-tok')
+
+  removeRecentOrder('VES-102', local)
+  assert.equal(loadRecentOrders(local).length, 1)
+  clearRecentOrders(local)
+  assert.deepEqual(loadRecentOrders(local), [])
 })

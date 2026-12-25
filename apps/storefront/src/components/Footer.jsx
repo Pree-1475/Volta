@@ -29,14 +29,13 @@ export default function Footer() {
         <div className="col-span-2 md:col-span-1">
           <p className="font-display text-3xl tracking-[0.2em]">{wordmark}</p>
           {footer.blurb && <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink/60">{footer.blurb}</p>}
-          {(phone || whatsapp || email || address) && (
-            <ul className="mt-5 grid gap-1.5 text-sm text-ink/70">
-              {phone && <li><a href={`tel:${digits(phone)}`} className="hover:text-ink transition-colors">{phone}</a></li>}
-              {whatsapp && <li><a href={`https://wa.me/${digits(whatsapp).replace('+', '')}`} target="_blank" rel="noopener noreferrer" className="hover:text-ink transition-colors">WhatsApp</a></li>}
-              {email && <li><a href={`mailto:${email}`} className="hover:text-ink transition-colors">{email}</a></li>}
-              {address && <li className="max-w-xs">{address}</li>}
-            </ul>
-          )}
+          <ul className="mt-5 grid gap-1.5 text-sm text-ink/70">
+            {phone && <li><a href={`tel:${digits(phone)}`} className="hover:text-ink transition-colors">{phone}</a></li>}
+            {whatsapp && <li><a href={`https://wa.me/${digits(whatsapp).replace('+', '')}`} target="_blank" rel="noopener noreferrer" className="hover:text-ink transition-colors">WhatsApp</a></li>}
+            {email && <li><a href={`mailto:${email}`} className="hover:text-ink transition-colors">{email}</a></li>}
+            {address && <li className="max-w-xs">{address}</li>}
+            <li><Link to="/track-order" className="hover:text-ink transition-colors">Track Order</Link></li>
+          </ul>
           {social.length > 0 && (
             <div className="mt-6 flex gap-3">
               {social.map((s) => (

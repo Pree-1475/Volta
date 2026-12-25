@@ -24,7 +24,7 @@ export function verifyPreviewToken(secret: string, token: string): string | null
 }
 
 /** Short-lived signed token scoping public order viewing and UPI confirmation to the buyer's browser. */
-export function signOrderToken(secret: string, orderNumber: string, ttlSeconds = 7 * 24 * 3600) {
+export function signOrderToken(secret: string, orderNumber: string, ttlSeconds = 30 * 24 * 3600) {
   const payload = Buffer.from(JSON.stringify({ o: orderNumber, e: Math.floor(Date.now() / 1000) + ttlSeconds })).toString('base64url')
   return `${payload}.${createHmac('sha256', secret).update(payload).digest('base64url')}`
 }

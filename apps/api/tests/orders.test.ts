@@ -36,6 +36,14 @@ describe('UPI QR orders', () => {
     })
     expect(blocked.statusCode).toBe(400)
 
+    // Email is mandatory
+    const noEmail = await t.app.inject({
+      method: 'POST',
+      url: '/api/public/orders',
+      payload: { ...customer, customerEmail: '', items: [{ productId: prod.id, quantity: 1 }] },
+    })
+    expect(noEmail.statusCode).toBe(400)
+
     // Admin configures UPI ID
     const currentSettings = (await t.admin('GET', '/settings')).json()
     const saved = await t.admin('PUT', '/settings', {
@@ -110,8 +118,34 @@ describe('UPI QR orders', () => {
     expect(shipped.statusCode).toBe(200)
     expect(shipped.json().status).toBe('shipped')
 
-    // Storefront checkout and order confirmation routes resolve with 200
+    // Track order lookup by Order ID + email or phone (with/without country code)
+    const byEmail = await t.app.inject({
+      method: 'POST',
+      url: '/api/public/orders/track',
+      payload: { orderNumber: order.orderNumber.toLowerCase(), contact: 'AARAV@EXAMPLE.COM' },
+    })
+    expect(byEmail.statusCode).toBe(200)
+    expect(byEmail.json().order).toMatchObject({ orderNumber: order.orderNumber, status: 'shipped', adminNote: 'AWB12345' })
+    expect(byEmail.json().orderToken).toBeTruthy()
+
+    const byPhone = await t.app.inject({
+      method: 'POST',
+      url: '/api/public/orders/track',
+      payload: { orderNumber: order.orderNumber, contact: '9876511223' },
+    })
+    expect(byPhone.statusCode).toBe(200)
+    expect(byPhone.json().order.orderNumber).toBe(order.orderNumber)
+
+    const wrongContact = await t.app.inject({
+      method: 'POST',
+      url: '/api/public/orders/track',
+      payload: { orderNumber: order.orderNumber, contact: 'other@example.com' },
+    })
+    expect(wrongContact.statusCode).toBe(404)
+
+    // Storefront checkout, order confirmation, and track-order routes resolve with 200
     expect((await t.app.inject({ method: 'GET', url: '/checkout' })).statusCode).toBe(200)
     expect((await t.app.inject({ method: 'GET', url: `/order/${order.orderNumber}` })).statusCode).toBe(200)
+    expect((await t.app.inject({ method: 'GET', url: '/track-order' })).statusCode).toBe(200)
   })
 })

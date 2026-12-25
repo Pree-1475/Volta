@@ -152,7 +152,7 @@ export const orderItemInput = z.object({
 export const checkoutCreateInput = z.object({
   customerName: z.string().trim().min(2, 'Enter your full name').max(120),
   customerPhone: z.string().trim().regex(/^[+\d][\d\s-]{7,18}$/, 'Enter a valid phone number'),
-  customerEmail: z.string().trim().toLowerCase().email('Enter a valid email').max(200).or(z.literal('')).default(''),
+  customerEmail: z.string().trim().toLowerCase().email('Enter a valid email address').max(200),
   shippingAddress: z.string().trim().min(5, 'Enter your delivery address').max(500),
   city: z.string().trim().min(2, 'Enter your city').max(100),
   state: z.string().trim().min(2, 'Enter your state').max(100),
@@ -170,6 +170,11 @@ export const orderConfirmUpiInput = z.object({
     .min(6, 'Enter a valid UPI Transaction ID / UTR (at least 6 characters)')
     .max(60)
     .regex(/^[a-zA-Z0-9._-]+$/, 'Use letters, numbers, dots, dashes or underscores only'),
+})
+
+export const orderTrackInput = z.object({
+  orderNumber: z.string().trim().min(4, 'Enter your Order ID').max(40),
+  contact: z.string().trim().min(5, 'Enter your email or phone number').max(200),
 })
 
 export const adminOrderUpdateInput = z.object({

@@ -21,7 +21,9 @@ export default function SiteHeader() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [q, setQ] = useState('')
-  const links = (site?.header?.links || []).map((l) => ({ ...l, end: l.link === '/' }))
+  const rawLinks = site?.header?.links || []
+  const hasTrack = rawLinks.some((l) => l.link === '/track-order')
+  const links = [...rawLinks, ...(hasTrack ? [] : [{ label: 'Track Order', link: '/track-order' }])].map((l) => ({ ...l, end: l.link === '/' }))
   const wordmark = site?.header?.wordmark || 'VESENTI'
   const searchPlaceholder = site?.header?.searchPlaceholder || ''
   const { phone, whatsapp } = site?.settings?.contact || {}

@@ -5,6 +5,7 @@ import {
   buildUpiUri,
   checkoutCreateInput,
   orderConfirmUpiInput,
+  orderTrackInput,
   siteSettings,
   toRupees,
   type OrderStatus,
@@ -240,7 +241,8 @@ export async function confirmOrderUpi(db: Executor, orderNumber: string, body: u
   }
 }
 
-export async function getPublicOrder(db: Executor, orderNumber: string, token: string, secret: string) {
+export async function getPublicOrder(db: Executor, rawOrderNumber: string, token: string, secret: string) {
+  const orderNumber = rawOrderNumber.trim().toUpperCase()
   if (!token || verifyOrderToken(secret, token) !== orderNumber) {
     throw forbidden('Invalid or expired order session')
   }
@@ -248,6 +250,36 @@ export async function getPublicOrder(db: Executor, orderNumber: string, token: s
   if (!order) throw notFound('Order')
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id))
   return serializeOrder(order, items)
+}
+
+function phoneMatches(storedPhone: string, queryPhone: string) {
+  const a = storedPhone.replace(/\D/g, '')
+  const b = queryPhone.replace(/\D/g, '')
+  if (b.length < 7 || a.length < 7) return false
+  if (a === b) return true
+  // Allow matching with or without +91 / leading 0 when 10+ digits are provided.
+  return a.length >= 10 && b.length >= 10 && a.slice(-10) === b.slice(-10)
+}
+
+export async function trackPublicOrder(db: Executor, body: unknown, secret: string) {
+  const input = orderTrackInput.parse(body)
+  const orderNumber = input.orderNumber.trim().toUpperCase()
+  const contact = input.contact.trim()
+
+  const [order] = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1)
+  if (!order) throw notFound('Order matching those details')
+
+  const matched = contact.includes('@')
+    ? order.customerEmail.trim().toLowerCase() === contact.toLowerCase()
+    : phoneMatches(order.customerPhone, contact)
+
+  if (!matched) throw notFound('Order matching those details')
+
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id))
+  return {
+    order: serializeOrder(order, items),
+    orderToken: signOrderToken(secret, order.orderNumber),
+  }
 }
 
 export async function listAdminOrders(db: Executor, query: { status?: OrderStatus; q?: string }) {
