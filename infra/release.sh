@@ -18,5 +18,5 @@ echo "Deploying the service..."
 gcloud run deploy volta --project "$PROJECT" --region "$REGION" --image "$IMAGE" \
   --service-account "$SA" --allow-unauthenticated \
   --min-instances "${MIN_INSTANCES:-0}" --max-instances 3 --memory 1Gi --concurrency 80 \
-  --set-env-vars "STORAGE_DRIVER=gcs,GCS_BUCKET=${BUCKET},PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/${BUCKET},SITE_URL=${SITE_URL},DB_POOL_MAX=5" \
-  --set-secrets "DATABASE_URL=volta-db-pooled-url:latest,SESSION_SECRET=volta-session-secret:latest"
+  --set-env-vars "STORAGE_DRIVER=gcs,GCS_BUCKET=${BUCKET},PUBLIC_MEDIA_BASE_URL=https://storage.googleapis.com/${BUCKET},SITE_URL=${SITE_URL},DB_POOL_MAX=5,SMTP_HOST=${SMTP_HOST:-smtp.gmail.com},SMTP_PORT=${SMTP_PORT:-587},SMTP_USER=${SMTP_USER:-doreply.volta@gmail.com},EMAIL_FROM=${EMAIL_FROM:-doreply.volta@gmail.com}" \
+  --set-secrets "DATABASE_URL=volta-db-pooled-url:latest,SESSION_SECRET=volta-session-secret:latest,SMTP_PASS=volta-smtp-pass:latest"

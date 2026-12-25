@@ -26,7 +26,11 @@ export async function publicOrderRoutes(app: FastifyInstance) {
   app.post('/orders/:orderNumber/confirm', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req, reply) => {
     reply.header('Cache-Control', 'no-store')
     const { orderNumber } = orderNumberParam.parse(req.params)
-    return svc.confirmOrderUpi(app.db, orderNumber, req.body, app.config.SESSION_SECRET)
+    return svc.confirmOrderUpi(app.db, orderNumber, req.body, app.config.SESSION_SECRET, {
+      mailer: app.mailer,
+      siteUrl: app.config.SITE_URL,
+      log: req.log,
+    })
   })
 
   app.get('/orders/:orderNumber', async (req, reply) => {
@@ -50,7 +54,11 @@ export async function adminOrderRoutes(app: FastifyInstance) {
 
   app.patch('/orders/:id', async (req) => {
     const { id } = idParam.parse(req.params)
-    const updated = await svc.updateAdminOrder(app.db, id, req.body)
+    const updated = await svc.updateAdminOrder(app.db, id, req.body, {
+      mailer: app.mailer,
+      siteUrl: app.config.SITE_URL,
+      log: req.log,
+    })
     await audit(app.db, req, {
       action: 'update',
       entity: 'order',

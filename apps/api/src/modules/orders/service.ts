@@ -13,10 +13,18 @@ import {
 import type { Db, Executor } from '../../db/client'
 import { globals, orderItems, orders, productMedia, productVariants, products } from '../../db/schema'
 import { badRequest, conflict, forbidden, notFound, rethrowUnique } from '../../lib/http'
+import type { Mailer, MailMessage } from '../../lib/mailer'
 import { likePattern } from '../../lib/sql'
 import type { Storage } from '../../lib/storage'
 import { signOrderToken, verifyOrderToken } from '../../lib/tokens'
 import { loadMedia, toResolvedImage } from '../media/service'
+import { buildOrderReceivedEmail, buildOrderStatusEmail, buildStoreOrderAlertEmail } from './emails'
+
+export interface OrderEmailContext {
+  mailer?: Mailer
+  siteUrl?: string
+  log?: { error(obj: unknown, msg: string): void }
+}
 
 function generateOrderNumber() {
   const date = new Date().toISOString().slice(0, 10).replaceAll('-', '')
@@ -66,6 +74,16 @@ function serializeOrder(order: typeof orders.$inferSelect, items: Array<typeof o
 async function getSettingsRow(db: Executor) {
   const [row] = await db.select().from(globals).where(eq(globals.key, 'settings')).limit(1)
   return siteSettings.parse(row?.published ?? {})
+}
+
+// Await delivery before responding (Cloud Run freezes CPU after reply), but never fail an order if SMTP errors.
+async function deliverOrderEmail(ctx: OrderEmailContext | undefined, msg: MailMessage | null, label: string) {
+  if (!msg || !msg.to || !ctx?.mailer?.enabled) return
+  try {
+    await ctx.mailer.send(msg)
+  } catch (err) {
+    ctx.log?.error({ err, to: msg.to, label }, 'Failed to send order email')
+  }
 }
 
 export async function createOrder(db: Db, storage: Storage, body: unknown, secret: string) {
@@ -201,7 +219,7 @@ export async function createOrder(db: Db, storage: Storage, body: unknown, secre
   }
 }
 
-export async function confirmOrderUpi(db: Executor, orderNumber: string, body: unknown, secret: string) {
+export async function confirmOrderUpi(db: Executor, orderNumber: string, body: unknown, secret: string, emailCtx?: OrderEmailContext) {
   const input = orderConfirmUpiInput.parse(body)
   if (verifyOrderToken(secret, input.token) !== orderNumber) {
     throw forbidden('Invalid or expired order session')
@@ -222,6 +240,7 @@ export async function confirmOrderUpi(db: Executor, orderNumber: string, body: u
     throw conflict('A payment reference has already been submitted for this order.')
   }
 
+  let updatedOrder: typeof orders.$inferSelect
   try {
     const [updated] = await db
       .update(orders)
@@ -233,12 +252,24 @@ export async function confirmOrderUpi(db: Executor, orderNumber: string, body: u
       })
       .where(eq(orders.id, existing.id))
       .returning()
-
-    const items = await db.select().from(orderItems).where(eq(orderItems.orderId, existing.id))
-    return serializeOrder(updated!, items)
+    updatedOrder = updated!
   } catch (err) {
     rethrowUnique(err, 'transactionId', 'This UPI Transaction ID has already been used for another order.')
   }
+
+  const items = await db.select().from(orderItems).where(eq(orderItems.orderId, existing.id))
+  const serialized = serializeOrder(updatedOrder, items)
+
+  if (emailCtx?.mailer?.enabled) {
+    const settings = await getSettingsRow(db)
+    const siteUrl = emailCtx.siteUrl || ''
+    await Promise.all([
+      deliverOrderEmail(emailCtx, buildOrderReceivedEmail(serialized, settings, siteUrl), 'order_received'),
+      deliverOrderEmail(emailCtx, buildStoreOrderAlertEmail(serialized, settings, siteUrl), 'store_order_alert'),
+    ])
+  }
+
+  return serialized
 }
 
 export async function getPublicOrder(db: Executor, rawOrderNumber: string, token: string, secret: string) {
@@ -333,7 +364,7 @@ export async function getAdminOrder(db: Executor, id: string) {
   return serializeOrder(order, items)
 }
 
-export async function updateAdminOrder(db: Executor, id: string, body: unknown) {
+export async function updateAdminOrder(db: Executor, id: string, body: unknown, emailCtx?: OrderEmailContext) {
   const input = adminOrderUpdateInput.parse(body)
   const [existing] = await db.select().from(orders).where(eq(orders.id, id)).limit(1)
   if (!existing) throw notFound('Order')
@@ -359,5 +390,13 @@ export async function updateAdminOrder(db: Executor, id: string, body: unknown) 
     .returning()
 
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, id))
-  return serializeOrder(updated!, items)
+  const serialized = serializeOrder(updated!, items)
+
+  if (emailCtx?.mailer?.enabled && existing.status !== input.status) {
+    const settings = await getSettingsRow(db)
+    const msg = buildOrderStatusEmail(serialized, input.status, settings, emailCtx.siteUrl || '')
+    await deliverOrderEmail(emailCtx, msg, `order_${input.status}`)
+  }
+
+  return serialized
 }

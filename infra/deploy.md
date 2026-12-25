@@ -10,7 +10,7 @@ region `us-east4` (next to the Neon database in Ohio, and a region where custom-
 | Cloud Run jobs (run once, then exit) | `volta-migrate`, `volta-seed` |
 | Container registry | Artifact Registry repo `volta` |
 | Photos | bucket `volta-517412-media` (public read; only the service can write) |
-| Secrets (Secret Manager) | `volta-db-pooled-url`, `volta-db-direct-url`, `volta-session-secret` |
+| Secrets (Secret Manager) | `volta-db-pooled-url`, `volta-db-direct-url`, `volta-session-secret`, `volta-smtp-pass` |
 | Service identity | `volta-run@volta-517412.iam.gserviceaccount.com` |
 
 The database is Neon (outside Google Cloud). The app uses the **pooled** connection; migrations use the **direct** one.

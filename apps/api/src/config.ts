@@ -25,9 +25,20 @@ const schema = z.object({
   /** Send "api only" CORS headers for these origins (dev only; production is same-origin). */
   CORS_ORIGINS: z.string().default(''),
   LOG_LEVEL: z.string().default('info'),
+  SMTP_HOST: z.string().trim().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  SMTP_USER: z.string().trim().default(''),
+  SMTP_PASS: z.string().transform((v) => v.replace(/\s+/g, '')).default(''),
+  SMTP_FROM: z.string().trim().default(''),
+  EMAIL_FROM: z.string().trim().default(''),
 })
 
-export type Config = z.infer<typeof schema> & { cookieSecure: boolean; isProd: boolean }
+export type Config = z.infer<typeof schema> & {
+  cookieSecure: boolean
+  isProd: boolean
+  emailFrom: string
+  smtpEnabled: boolean
+}
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const parsed = schema.parse(env)
@@ -36,6 +47,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (parsed.STORAGE_DRIVER === 'gcs' && !parsed.GCS_BUCKET) throw new Error('GCS_BUCKET is required when STORAGE_DRIVER=gcs')
   // Paths are made absolute once here so a relative value in .env cannot break static serving.
   const abs = (p: string | undefined) => (p ? path.resolve(p) : undefined)
+  const emailFrom = parsed.EMAIL_FROM || parsed.SMTP_FROM || parsed.SMTP_USER
   return {
     ...parsed,
     LOCAL_MEDIA_DIR: path.resolve(parsed.LOCAL_MEDIA_DIR),
@@ -44,5 +56,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     SITE_URL: parsed.SITE_URL.replace(/\/$/, ''),
     isProd,
     cookieSecure: parsed.COOKIE_SECURE ?? isProd,
+    emailFrom,
+    smtpEnabled: parsed.NODE_ENV !== 'test' && Boolean(parsed.SMTP_HOST && parsed.SMTP_USER && parsed.SMTP_PASS && emailFrom),
   }
 }

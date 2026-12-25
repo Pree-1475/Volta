@@ -182,7 +182,7 @@ function OrderConfirmedView({ order, whatsapp }) {
         <p className="checkout-status-pill">Payment Under Verification</p>
         <h2 className="checkout-card__title">Order Placed — Payment Under Verification</h2>
         <p className="checkout-card__sub">
-          Thank you, <strong>{order.customerName}</strong>. We have received your order <strong>{order.orderNumber}</strong> and your UPI payment reference. Our team will verify the transaction and confirm dispatch shortly.
+          Thank you, <strong>{order.customerName}</strong>. We have received your order <strong>{order.orderNumber}</strong> and your UPI payment reference. Our team will verify the transaction and confirm dispatch shortly.{order.customerEmail ? <> An email update has been sent to <strong>{order.customerEmail}</strong>.</> : null}
         </p>
 
         <dl className="confirm-grid">

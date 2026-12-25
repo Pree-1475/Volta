@@ -5,13 +5,14 @@ import rateLimit from '@fastify/rate-limit'
 import Fastify from 'fastify'
 import type { Config } from './config'
 import type { Db } from './db/client'
+import { createMailer, type Mailer } from './lib/mailer'
 import type { Storage } from './lib/storage'
 import { registerErrorHandler } from './plugins/errors'
 import { registerRoutes } from './routes'
 
-export interface AppDeps { config: Config; db: Db; storage: Storage }
+export interface AppDeps { config: Config; db: Db; storage: Storage; mailer?: Mailer }
 
-export async function buildApp({ config, db, storage }: AppDeps) {
+export async function buildApp({ config, db, storage, mailer }: AppDeps) {
   const app = Fastify({
     // Exactly one proxy (Cloud Run's front end) sits in front. `true` would trust a client-supplied X-Forwarded-For
     // and let anyone dodge the per-IP rate limits by changing it.
@@ -24,6 +25,7 @@ export async function buildApp({ config, db, storage }: AppDeps) {
   app.decorate('config', config)
   app.decorate('db', db)
   app.decorate('storage', storage)
+  app.decorate('mailer', mailer ?? createMailer(config))
   app.decorateRequest('user', null)
   app.decorateRequest('csrfToken', null)
 

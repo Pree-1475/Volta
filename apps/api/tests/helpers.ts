@@ -8,6 +8,7 @@ import { loadConfig } from '../src/config'
 import { createDb } from '../src/db/client'
 import { runMigrations } from '../src/db/migrate'
 import { seedAll } from '../src/db/seed'
+import type { Mailer, MailMessage } from '../src/lib/mailer'
 import { createStorage } from '../src/lib/storage'
 
 export const OWNER = { username: 'owner', password: 'secret-pass-123' }
@@ -15,7 +16,7 @@ export const OWNER = { username: 'owner', password: 'secret-pass-123' }
 export type TestApp = Awaited<ReturnType<typeof startTestApp>>
 
 /** An in-memory Postgres (PGlite) with migrations applied, optionally seeded, and the real app running on it. */
-export async function startTestApp(opts: { port: number; withStorefront?: boolean }) {
+export async function startTestApp(opts: { port: number; withStorefront?: boolean; mailer?: Mailer }) {
   const pg = new PGlite()
   await pg.waitReady
   const server = new PGLiteSocketServer({ db: pg, port: opts.port, host: '127.0.0.1' })
@@ -42,11 +43,19 @@ export async function startTestApp(opts: { port: number; withStorefront?: boolea
   const storage = createStorage(config)
   await seedAll(db, storage, OWNER)
 
-  const app = await buildApp({ config, db, storage })
+  const sentEmails: MailMessage[] = []
+  const mailer: Mailer = opts.mailer ?? {
+    enabled: true,
+    async send(msg) {
+      sentEmails.push(msg)
+    },
+  }
+
+  const app = await buildApp({ config, db, storage, mailer })
   let cookie = ''
   let csrf = ''
   return {
-    app, db,
+    app, db, sentEmails,
     async login() {
       const res = await app.inject({ method: 'POST', url: '/api/admin/auth/login', payload: OWNER })
       csrf = res.json().csrfToken

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { apiFetch } from '../api/client.js'
 import { useSite } from '../api/SiteContext.jsx'
 import { cartItemSpecs } from '../lib/cartHelpers.js'
@@ -29,9 +29,10 @@ function StatusBadge({ status }) {
 
 export default function TrackOrder() {
   const { site } = useSite()
+  const [searchParams] = useSearchParams()
   const whatsapp = site?.settings?.contact?.whatsapp || ''
 
-  const [orderNumber, setOrderNumber] = useState('')
+  const [orderNumber, setOrderNumber] = useState(() => (searchParams.get('order') || '').trim())
   const [contact, setContact] = useState('')
   const [recent, setRecent] = useState(() => loadRecentOrders())
   const [activeOrder, setActiveOrder] = useState(null)
@@ -138,7 +139,7 @@ export default function TrackOrder() {
                       autoComplete="off"
                     />
                     <p className="checkout-field__hint">
-                      You might have received an email with your order details when you finished the payment.
+                      Check the confirmation email sent to you when you submitted your payment for your Order ID.
                     </p>
                   </div>
 
